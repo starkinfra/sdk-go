@@ -13,6 +13,8 @@ Given a version number MAJOR.MINOR.PATCH, increment:
 
 
 ## [Unreleased]
+
+## [1.4.0] - 2026-12-01
 ### Added
 - TemplateReplacements parameter to CreditNote, as a creditnote.TemplateReplacements type
 - IssuingCard.UpdateMulti function, to update several cards in one request (PATCH /v2/issuing-card)
