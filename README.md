@@ -2432,6 +2432,7 @@ If you do not approve or decline the authorization within 2 seconds, the authori
 package main
 
 import (
+    "strings"
     "github.com/starkinfra/sdk-go/starkinfra"
     "github.com/starkinfra/sdk-go/starkinfra/issuingpurchase"
     "github.com/starkinfra/sdk-go/tests/utils"
@@ -2443,9 +2444,13 @@ func main() {
 
     request := listen() // this is the method you made to get the events posted to your webhook endpoint
 
+    headers := map[string]string{}
+    for key, value := range request.Headers {
+        headers[strings.ToLower(key)] = value
+    }
     authorization, err := issuingpurchase.Parse(
         request.Data,
-        request.Headers["Digital-Signature"],
+        headers["digital-signature"],
         "",
         nil,
     )
@@ -3503,6 +3508,7 @@ package main
 
 import (
     "fmt"
+    "strings"
     "github.com/starkinfra/sdk-go/starkinfra"
     "github.com/starkinfra/sdk-go/starkinfra/pixrequest"
     "github.com/starkinfra/sdk-go/tests/utils"
@@ -3514,9 +3520,13 @@ func main() {
 
     request := listen() // this is the method you made to get the events posted to your webhook endpoint
 
+    headers := map[string]string{}
+    for key, value := range request.Headers {
+        headers[strings.ToLower(key)] = value
+    }
     pixRequest, err := pixrequest.Parse(
         request.Data,
-        request.Headers["Digital-Signature"],
+        headers["digital-signature"],
         "",
         nil,
     )
@@ -3758,6 +3768,7 @@ package main
 
 import (
     "fmt"
+    "strings"
     "github.com/starkinfra/sdk-go/starkinfra"
     "github.com/starkinfra/sdk-go/starkinfra/pixreversal"
     "github.com/starkinfra/sdk-go/tests/utils"
@@ -3769,9 +3780,13 @@ func main() {
 
     request := listen() // this is the method you made to get the events posted to your webhook endpoint
 
+    headers := map[string]string{}
+    for key, value := range request.Headers {
+        headers[strings.ToLower(key)] = value
+    }
     reversal, err := pixreversal.Parse(
         request.Data,
-        request.Headers["Digital-Signature"],
+        headers["digital-signature"],
         "",
         nil,
     )
@@ -6782,6 +6797,7 @@ package main
 
 import (
     "fmt"
+    "strings"
     "github.com/starkinfra/sdk-go/starkinfra"
     "github.com/starkinfra/sdk-go/starkinfra/dynamicbrcode"
     "github.com/starkinfra/sdk-go/tests/utils"
@@ -6793,9 +6809,13 @@ func main() {
 
     request := listen() // this is the method you made to get the events posted to your webhook endpoint
 
+    headers := map[string]string{}
+    for key, value := range request.Headers {
+        headers[strings.ToLower(key)] = value
+    }
     uuid := dynamicbrcode.Verify(
         request.Uuid,
-        request.Headers["Digital-Signature"],
+        headers["digital-signature"],
         "",
         utils.ExampleProject,
     )
@@ -6818,6 +6838,7 @@ and with an HTTP status code 200.
 package main
 
 import (
+    "strings"
     "github.com/starkinfra/sdk-go/starkinfra"
     "github.com/starkinfra/sdk-go/starkinfra/dynamicbrcode"
     "github.com/starkinfra/sdk-go/tests/utils"
@@ -6829,9 +6850,13 @@ func main() {
 
     request := listen() // this is the method you made to get the events posted to your webhook endpoint
 
+    headers := map[string]string{}
+    for key, value := range request.Headers {
+        headers[strings.ToLower(key)] = value
+    }
     uuid := dynamicbrcode.Verify(
         request.Uuid,
-        request.Headers["Digital-Signature"],
+        headers["digital-signature"],
         "",
         utils.ExampleProject,
     )
@@ -6875,6 +6900,7 @@ within 5 seconds and with an HTTP status code 200.
 package main
 
 import (
+    "strings"
     "github.com/starkinfra/sdk-go/starkinfra"
     "github.com/starkinfra/sdk-go/starkinfra/dynamicbrcode"
     "github.com/starkinfra/sdk-go/tests/utils"
@@ -6886,9 +6912,13 @@ func main() {
 
     request := listen() // this is the method you made to get the events posted to your webhook endpoint
 
+    headers := map[string]string{}
+    for key, value := range request.Headers {
+        headers[strings.ToLower(key)] = value
+    }
     uuid := dynamicbrcode.Verify(
         request.Uuid,
-        request.Headers["Digital-Signature"],
+        headers["digital-signature"],
         "",
         utils.ExampleProject,
     )
@@ -9499,11 +9529,19 @@ func main() {
 It's easy to process events delivered to your Webhook endpoint.
 Remember to pass the signature header so the SDK can make sure it was StarkInfra that sent you the event.
 
+In the HTTP/2 protocol, header names always arrive in lowercase
+(RFC 9113 §8.2.1). Therefore, the signature header appears as
+`digital-signature` instead of `Digital-Signature`. When looking it up, do not
+distinguish between uppercase and lowercase letters, as in the example below;
+otherwise, your endpoint may reject valid events for considering the signature
+missing.
+
 ```golang
 package main
 
 import (
     "fmt"
+    "strings"
     "github.com/starkinfra/sdk-go/starkinfra"
     Event "github.com/starkinfra/sdk-go/starkinfra/event"
     PixRequestLog "github.com/starkinfra/sdk-go/starkinfra/pixrequest/log"
@@ -9516,9 +9554,13 @@ func main() {
 
     request := listen() // this is the method you made to get the events posted to your webhook endpoint
 
+    headers := map[string]string{}
+    for key, value := range request.Headers {
+        headers[strings.ToLower(key)] = value
+    }
     event, err := Event.Parse(
         request.Data,
-        request.Headers["Digital-Signature"],
+        headers["digital-signature"],
         nil,
     )
     if err.Errors != nil {
