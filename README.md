@@ -82,6 +82,7 @@ This SDK version is compatible with the Stark Infra API v2.
         - [Webhook](#create-a-webhook-subscription): Configure your webhook endpoints and subscriptions
         - [WebhookEvents](#process-webhook-events): Manage Webhook events
         - [WebhookEventAttempts](#query-failed-webhook-event-delivery-attempts-information): Query failed webhook event deliveries
+        - [PublicKeys](#query-stark-infra-public-keys): Public keys used by Stark Infra to sign its messages
     - [Request](#request): Send a custom request to Stark Infra. This can be used to access features that haven't been mapped yet.
 - [Handling errors](#handling-errors)
 - [Help and Feedback](#help-and-feedback)
@@ -9799,6 +9800,49 @@ func main() {
     }
 
     fmt.Println(attempt.Id)
+}
+
+```
+
+### Query Stark Infra public keys
+
+You can query the public keys Stark Infra uses to sign its messages, newest first. Pass a limit to make a single
+request, or leave it out to retrieve all of them.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    PublicKey "github.com/starkinfra/sdk-go/starkinfra/publickey"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 1
+
+    publicKeys, errorChannel := PublicKey.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case publicKey, ok := <-publicKeys:
+            if !ok {
+                break loop
+            }
+            fmt.Println(publicKey)
+        }
+    }
 }
 
 ```

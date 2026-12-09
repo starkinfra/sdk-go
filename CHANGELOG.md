@@ -13,6 +13,8 @@ Given a version number MAJOR.MINOR.PATCH, increment:
 
 
 ## [Unreleased]
+### Added
+- PublicKey resource with Query and Page functions
 
 ## [1.4.0] - 2026-12-01
 ### Added
