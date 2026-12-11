@@ -250,7 +250,7 @@ func Verify(uuid string, signature string, user user.User) (string, Error.StarkE
 	//
 	//	Parameters (required):
 	//	- uuid [string]: Unique uuid returned when a DynamicBrcode is created. ex: "4e2eab725ddd495f9c98ffd97440702d"
-	//  - signature [string]: Base-64 digital signature received at response header "Digital-Signature"
+	//  - signature [string]: Base-64 digital signature received at response header "digital-signature"
 	//
 	//	Parameters (optional):
 	//	- user [Organization/Project struct, default nil]: Organization or Project struct. Not necessary if starkinfra.User was set before function call
