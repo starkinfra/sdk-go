@@ -15,6 +15,8 @@ Given a version number MAJOR.MINOR.PATCH, increment:
 ## [Unreleased]
 ### Added
 - PublicKey resource with Query and Page functions
+### Changed
+- starkcore to v1.4.0, which verifies signatures against every Stark public key the API lists (up to 10), not only the newest
 
 ## [1.4.0] - 2026-12-01
 ### Added
