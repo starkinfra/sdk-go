@@ -5,12 +5,10 @@ github.com/iancoleman/strcase v0.2.0 h1:05I4QRnGpI0m37iZQRuskXh+w77mr6Z41lwQzuHL
 github.com/iancoleman/strcase v0.2.0/go.mod h1:iwCmte+B7n89clKwxIoIXy/HfoL7AsD47ZCWhYzw7ho=
 github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZbAQM=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
-github.com/starkbank/ecdsa-go/v2 v2.1.0 h1:v6bTzP5KUdpkKmOJ6y05M7xIeO+9oQSiWEvAAPIX0wY=
-github.com/starkbank/ecdsa-go/v2 v2.1.0/go.mod h1:NpEPAoZotqZ07mL2DnHm0ADSWZ3ujn6rSXN33oeAkj4=
-github.com/starkinfra/core-go v1.3.0 h1:7ldy6BOwtLdcY7eB2PoD5Bx2CiEhrHF2xfIjfxetq/g=
-github.com/starkinfra/core-go v1.3.0/go.mod h1:Gp/qG8KPA+L6N38gKfF8zDBqfNlWcwGKeDVZnPjRZ5k=
-github.com/starkinfra/core-go v1.4.0 h1:ueR7Qd2YwhUS8XGI4977HflXKIY5OKaSyGy5UiByzTU=
-github.com/starkinfra/core-go v1.4.0/go.mod h1:Gp/qG8KPA+L6N38gKfF8zDBqfNlWcwGKeDVZnPjRZ5k=
+github.com/starkbank/ecdsa-go/v3 v3.0.0 h1:C1QgbwjwvF2o0eeBsBE6dy/dAnqvDVZ4cYVT0diLea8=
+github.com/starkbank/ecdsa-go/v3 v3.0.0/go.mod h1:ahnbKfklgraPSkkPZJzAp/yOXlKqL4+x+Sta+NV5eok=
+github.com/starkinfra/core-go v1.5.0 h1:4tnYbT3Pg4GeVVPYTeWu4BTU6a6dFknG0uufAXWGiZo=
+github.com/starkinfra/core-go v1.5.0/go.mod h1:wpWvBRChOfib2IJ+lodNxldaBTY3+R43cYNeH47zBGw=
 github.com/stretchr/objx v0.1.0/go.mod h1:HFkY916IF+rwdDfMAkV7OtwuqBVzrE8GR6GFx+wExME=
 github.com/stretchr/objx v0.4.0/go.mod h1:YvHI0jy2hoMjB+UWwv71VJQ9isScKT/TqJzVSSt89Yw=
 github.com/stretchr/objx v0.5.0/go.mod h1:Yh+to48EsGEfYuaHDzXPcE3xhTkx73EhmCGUpEOglKo=
