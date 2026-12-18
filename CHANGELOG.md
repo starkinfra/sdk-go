@@ -13,6 +13,8 @@ Given a version number MAJOR.MINOR.PATCH, increment:
 
 
 ## [Unreleased]
+
+## [1.6.0] - 2026-12-18
 ### Changed
 - starkcore to v1.5.0, which uses github.com/starkbank/ecdsa-go/v3 v3.0.0 (P-256 and P-384 support, hedged RFC 6979 nonces and low-S signatures; secp256k1 keys keep working as before)
 - GetPrivateKey in user.User now returns *privatekey.PrivateKey from github.com/starkbank/ecdsa-go/v3; code that handles it with ecdsa-go/v2 types must import /v3
