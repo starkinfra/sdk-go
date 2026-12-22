@@ -19,6 +19,7 @@ import (
 type recordedRequest struct {
 	Method string
 	Url    string
+	Header http.Header
 	Body   string
 }
 
@@ -34,7 +35,7 @@ func (f *fakeTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 		raw, _ := io.ReadAll(req.Body)
 		body = string(raw)
 	}
-	f.recorded = append(f.recorded, recordedRequest{Method: req.Method, Url: req.URL.String(), Body: body})
+	f.recorded = append(f.recorded, recordedRequest{Method: req.Method, Url: req.URL.String(), Header: req.Header, Body: body})
 	return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(f.body)), Header: http.Header{}, Request: req}, nil
 }
 
