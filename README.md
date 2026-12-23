@@ -67,6 +67,11 @@ This SDK version is compatible with the Stark Infra API v2.
     - [STR](#str)
         - [StrTedRequest](#create-strtedrequests): Send and receive TEDs
         - [StrTedReversal](#create-strtedreversals): Reverse the TEDs you received
+        - [StrInternalRequest](#create-strinternalrequests): Move funds between your treasury accounts
+        - [StrExternalRequest](#create-strexternalrequests): Move funds to a client account at another institution
+        - [StrInstitutionRequest](#create-strinstitutionrequests): Transfer funds to another participant
+        - [StrInstitutionReversal](#create-strinstitutionreversals): Reverse the institution requests you received
+        - [StrJudicialRequest](#create-strjudicialrequests): Settle judicial deposits
     - [Ledger](#ledger)
         - [Ledger](#create-ledgers): Track the balance of a given amount
         - [LedgerTransaction](#create-ledgertransactions): Move amounts in and out of a Ledger
@@ -7364,6 +7369,980 @@ import (
     "fmt"
     "github.com/starkinfra/sdk-go/starkinfra"
     Log "github.com/starkinfra/sdk-go/starkinfra/strtedreversal/log"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    log, err := Log.Get("5718398139318272", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(log.Id)
+}
+
+```
+
+### Create StrInternalRequests
+
+You can move funds between your own treasury accounts at the Central Bank: electronic, settlement and instant. The sender and receiver account types must be different.
+
+**Note**: only a 400 whose body carries the API's error codes is a refusal. `inputError`, `internalServerError` and
+`unknownError` (and any response the SDK cannot decode) leave the outcome unknown: repeat the call with the same
+`ExternalId`. `repeatedExternalId` on a retry means the entity already exists, so never create it again with another
+`ExternalId`: query with `externalIds` set to the batch's `ExternalId`s and resend only the ones that are missing.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrInternalRequest "github.com/starkinfra/sdk-go/starkinfra/strinternalrequest"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    requests, err := StrInternalRequest.Create(
+        []StrInternalRequest.StrInternalRequest{
+            {
+                Amount:              100000,
+                ExternalId:          "my-internal-1",
+                SenderAccountType:   "settlement",
+                ReceiverAccountType: "instant",
+                Description:         "Fund instant account",
+                Tags:                []string{"treasury"},
+            },
+        }, nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    for _, request := range requests {
+        fmt.Println(request.Id)
+    }
+}
+
+```
+
+### Query StrInternalRequests
+
+You can query multiple internal requests according to filters.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrInternalRequest "github.com/starkinfra/sdk-go/starkinfra/strinternalrequest"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 15
+    params["status"] = []string{"success"}
+
+    requests, errorChannel := StrInternalRequest.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case request, ok := <-requests:
+            if !ok {
+                break loop
+            }
+            fmt.Println(request)
+        }
+    }
+}
+
+```
+
+### Get a StrInternalRequest
+
+After its creation, information on an internal request may be retrieved by its id.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrInternalRequest "github.com/starkinfra/sdk-go/starkinfra/strinternalrequest"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    request, err := StrInternalRequest.Get("4786893418053632", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(request.Id)
+}
+
+```
+
+### Query StrInternalRequest logs
+
+Every change of a StrInternalRequest creates a log with the type of the event, the snapshot of the entity at that moment and the errors reported for it.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Log "github.com/starkinfra/sdk-go/starkinfra/strinternalrequest/log"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 15
+
+    logs, errorChannel := Log.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case log, ok := <-logs:
+            if !ok {
+                break loop
+            }
+            fmt.Println(log)
+        }
+    }
+}
+
+```
+
+### Get a StrInternalRequest log
+
+You can also get a specific log by its id.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Log "github.com/starkinfra/sdk-go/starkinfra/strinternalrequest/log"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    log, err := Log.Get("5718398139318272", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(log.Id)
+}
+
+```
+
+### Create StrExternalRequests
+
+You can move funds between your settlement account at the Central Bank and a client account held at another institution.
+
+**Note**: in the request, `BankCode` is the destination institution. On the returned entity it is your own ISPB and the destination is in `ReceiverBankCode`, so never rebuild a request from a returned entity's `BankCode`.
+
+**Note**: only a 400 whose body carries the API's error codes is a refusal. `inputError`, `internalServerError` and
+`unknownError` (and any response the SDK cannot decode) leave the outcome unknown: repeat the call with the same
+`ExternalId`. `repeatedExternalId` on a retry means the entity already exists, so never create it again with another
+`ExternalId`: query with `externalIds` set to the batch's `ExternalId`s and resend only the ones that are missing.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrExternalRequest "github.com/starkinfra/sdk-go/starkinfra/strexternalrequest"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    requests, err := StrExternalRequest.Create(
+        []StrExternalRequest.StrExternalRequest{
+            {
+                Amount:        500000,
+                ExternalId:    "my-external-1",
+                BankCode:      "341",
+                AccountNumber: "12345-6",
+                BranchCode:    "0001",
+                AccountType:   "checking",
+                Name:          "Stark Bank S.A.",
+                TaxId:         "20.018.183/0001-80",
+                Description:   "Treasury withdrawal",
+                Tags:          []string{"treasury"},
+            },
+        }, nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    for _, request := range requests {
+        fmt.Println(request.Id)
+    }
+}
+
+```
+
+### Query StrExternalRequests
+
+You can query multiple external requests according to filters.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrExternalRequest "github.com/starkinfra/sdk-go/starkinfra/strexternalrequest"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 15
+    params["status"] = []string{"success"}
+
+    requests, errorChannel := StrExternalRequest.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case request, ok := <-requests:
+            if !ok {
+                break loop
+            }
+            fmt.Println(request)
+        }
+    }
+}
+
+```
+
+### Get a StrExternalRequest
+
+After its creation, information on an external request may be retrieved by its id.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrExternalRequest "github.com/starkinfra/sdk-go/starkinfra/strexternalrequest"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    request, err := StrExternalRequest.Get("6613931466260480", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(request.Id)
+}
+
+```
+
+### Query StrExternalRequest logs
+
+Every change of a StrExternalRequest creates a log with the type of the event, the snapshot of the entity at that moment and the errors reported for it.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Log "github.com/starkinfra/sdk-go/starkinfra/strexternalrequest/log"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 15
+
+    logs, errorChannel := Log.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case log, ok := <-logs:
+            if !ok {
+                break loop
+            }
+            fmt.Println(log)
+        }
+    }
+}
+
+```
+
+### Get a StrExternalRequest log
+
+You can also get a specific log by its id.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Log "github.com/starkinfra/sdk-go/starkinfra/strexternalrequest/log"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    log, err := Log.Get("5718398139318272", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(log.Id)
+}
+
+```
+
+### Create StrInstitutionRequests
+
+You can transfer funds from your settlement account directly to another participant's account, for an operational reason.
+
+**Note**: in the request, `BankCode` is the destination institution. On the returned entity it is your own ISPB and the destination is in `ReceiverBankCode`, so never rebuild a request from a returned entity's `BankCode`.
+
+**Note**: only a 400 whose body carries the API's error codes is a refusal. `inputError`, `internalServerError` and
+`unknownError` (and any response the SDK cannot decode) leave the outcome unknown: repeat the call with the same
+`ExternalId`. `repeatedExternalId` on a retry means the entity already exists, so never create it again with another
+`ExternalId`: query with `externalIds` set to the batch's `ExternalId`s and resend only the ones that are missing.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrInstitutionRequest "github.com/starkinfra/sdk-go/starkinfra/strinstitutionrequest"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    requests, err := StrInstitutionRequest.Create(
+        []StrInstitutionRequest.StrInstitutionRequest{
+            {
+                Amount:           2500000,
+                ExternalId:       "my-institution-1",
+                BankCode:         "341",
+                Reason:           "settlementCorrection",
+                ReconciliationId: "adj-0001",
+                Description:      "Settlement adjustment",
+                Tags:             []string{"settlement"},
+            },
+        }, nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    for _, request := range requests {
+        fmt.Println(request.Id)
+    }
+}
+
+```
+
+### Query StrInstitutionRequests
+
+You can query multiple institution requests according to filters.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrInstitutionRequest "github.com/starkinfra/sdk-go/starkinfra/strinstitutionrequest"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 15
+    params["status"] = []string{"success"}
+
+    requests, errorChannel := StrInstitutionRequest.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case request, ok := <-requests:
+            if !ok {
+                break loop
+            }
+            fmt.Println(request)
+        }
+    }
+}
+
+```
+
+### Get a StrInstitutionRequest
+
+After its creation, information on an institution request may be retrieved by its id.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrInstitutionRequest "github.com/starkinfra/sdk-go/starkinfra/strinstitutionrequest"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    request, err := StrInstitutionRequest.Get("5436617009618944", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(request.Id)
+}
+
+```
+
+### Query StrInstitutionRequest logs
+
+Every change of a StrInstitutionRequest creates a log with the type of the event, the snapshot of the entity at that moment and the errors reported for it.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Log "github.com/starkinfra/sdk-go/starkinfra/strinstitutionrequest/log"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 15
+
+    logs, errorChannel := Log.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case log, ok := <-logs:
+            if !ok {
+                break loop
+            }
+            fmt.Println(log)
+        }
+    }
+}
+
+```
+
+### Get a StrInstitutionRequest log
+
+You can also get a specific log by its id.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Log "github.com/starkinfra/sdk-go/starkinfra/strinstitutionrequest/log"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    log, err := Log.Get("5718398139318272", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(log.Id)
+}
+
+```
+
+### Create StrInstitutionReversals
+
+You can reverse, fully or partially, an institution request your institution received. The original operation is identified by its `EndToEndId`.
+
+**Note**: only a 400 whose body carries the API's error codes is a refusal. `inputError`, `internalServerError` and
+`unknownError` (and any response the SDK cannot decode) leave the outcome unknown: repeat the call with the same
+`ExternalId`. `repeatedExternalId` on a retry means the entity already exists, so never create it again with another
+`ExternalId`: query with `externalIds` set to the batch's `ExternalId`s and resend only the ones that are missing.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrInstitutionReversal "github.com/starkinfra/sdk-go/starkinfra/strinstitutionreversal"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    reversals, err := StrInstitutionReversal.Create(
+        []StrInstitutionReversal.StrInstitutionReversal{
+            {
+                Amount:      1000000,
+                ExternalId:  "my-institution-reversal-1",
+                EndToEndId:  "STR20220101000000011",
+                Reason:      "duplicatedAmount",
+                Description: "Duplicated transfer",
+                Tags:        []string{"reversals"},
+            },
+        }, nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    for _, reversal := range reversals {
+        fmt.Println(reversal.Id)
+    }
+}
+
+```
+
+### Query StrInstitutionReversals
+
+You can query multiple institution reversals according to filters.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrInstitutionReversal "github.com/starkinfra/sdk-go/starkinfra/strinstitutionreversal"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 15
+    params["status"] = []string{"success"}
+
+    reversals, errorChannel := StrInstitutionReversal.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case reversal, ok := <-reversals:
+            if !ok {
+                break loop
+            }
+            fmt.Println(reversal)
+        }
+    }
+}
+
+```
+
+### Get a StrInstitutionReversal
+
+After its creation, information on an institution reversal may be retrieved by its id.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrInstitutionReversal "github.com/starkinfra/sdk-go/starkinfra/strinstitutionreversal"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    reversal, err := StrInstitutionReversal.Get("4876913460117504", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(reversal.Id)
+}
+
+```
+
+### Query StrInstitutionReversal logs
+
+Every change of a StrInstitutionReversal creates a log with the type of the event, the snapshot of the entity at that moment and the errors reported for it.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Log "github.com/starkinfra/sdk-go/starkinfra/strinstitutionreversal/log"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 15
+
+    logs, errorChannel := Log.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case log, ok := <-logs:
+            if !ok {
+                break loop
+            }
+            fmt.Println(log)
+        }
+    }
+}
+
+```
+
+### Get a StrInstitutionReversal log
+
+You can also get a specific log by its id.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Log "github.com/starkinfra/sdk-go/starkinfra/strinstitutionreversal/log"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    log, err := Log.Get("5718398139318272", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(log.Id)
+}
+
+```
+
+### Create StrJudicialRequests
+
+You can settle a judicial deposit ordered by a court decision.
+
+**Note**: only a 400 whose body carries the API's error codes is a refusal. `inputError`, `internalServerError` and
+`unknownError` (and any response the SDK cannot decode) leave the outcome unknown: repeat the call with the same
+`ExternalId`. `repeatedExternalId` on a retry means the entity already exists, so never create it again with another
+`ExternalId`: query with `externalIds` set to the batch's `ExternalId`s and resend only the ones that are missing.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrJudicialRequest "github.com/starkinfra/sdk-go/starkinfra/strjudicialrequest"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    requests, err := StrJudicialRequest.Create(
+        []StrJudicialRequest.StrJudicialRequest{
+            {
+                Amount:              3200000,
+                ExternalId:          "my-judicial-1",
+                ReconciliationId:    "0001234567890",
+                SenderName:          "Jamie Lannister",
+                SenderTaxId:         "012.345.678-90",
+                ReceiverBankCode:    "001",
+                SenderAccountNumber: "76543-8",
+                SenderBranchCode:    "1234",
+                SenderAccountType:   "checking",
+                Description:         "Court order 0001234",
+                Tags:                []string{"court-order"},
+            },
+        }, nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    for _, request := range requests {
+        fmt.Println(request.Id)
+    }
+}
+
+```
+
+### Query StrJudicialRequests
+
+You can query multiple judicial requests according to filters.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrJudicialRequest "github.com/starkinfra/sdk-go/starkinfra/strjudicialrequest"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 15
+    params["status"] = []string{"success"}
+
+    requests, errorChannel := StrJudicialRequest.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case request, ok := <-requests:
+            if !ok {
+                break loop
+            }
+            fmt.Println(request)
+        }
+    }
+}
+
+```
+
+### Get a StrJudicialRequest
+
+After its creation, information on a judicial request may be retrieved by its id.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrJudicialRequest "github.com/starkinfra/sdk-go/starkinfra/strjudicialrequest"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    request, err := StrJudicialRequest.Get("4520103478542336", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(request.Id)
+}
+
+```
+
+### Query StrJudicialRequest logs
+
+Every change of a StrJudicialRequest creates a log with the type of the event, the snapshot of the entity at that moment and the errors reported for it.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Log "github.com/starkinfra/sdk-go/starkinfra/strjudicialrequest/log"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 15
+
+    logs, errorChannel := Log.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case log, ok := <-logs:
+            if !ok {
+                break loop
+            }
+            fmt.Println(log)
+        }
+    }
+}
+
+```
+
+### Get a StrJudicialRequest log
+
+You can also get a specific log by its id.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Log "github.com/starkinfra/sdk-go/starkinfra/strjudicialrequest/log"
     "github.com/starkinfra/sdk-go/tests/utils"
 )
 
