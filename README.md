@@ -72,6 +72,8 @@ This SDK version is compatible with the Stark Infra API v2.
         - [StrInstitutionRequest](#create-strinstitutionrequests): Transfer funds to another participant
         - [StrInstitutionReversal](#create-strinstitutionreversals): Reverse the institution requests you received
         - [StrJudicialRequest](#create-strjudicialrequests): Settle judicial deposits
+        - [StrBacenPayment](#create-strbacenpayments): Pay the charges issued by the BCB
+        - [StrBacenPaymentRequest](#query-strbacenpaymentrequests): Read the charges issued by the BCB
     - [Ledger](#ledger)
         - [Ledger](#create-ledgers): Track the balance of a given amount
         - [LedgerTransaction](#create-ledgertransactions): Move amounts in and out of a Ledger
@@ -8343,6 +8345,342 @@ import (
     "fmt"
     "github.com/starkinfra/sdk-go/starkinfra"
     Log "github.com/starkinfra/sdk-go/starkinfra/strjudicialrequest/log"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    log, err := Log.Get("5718398139318272", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(log.Id)
+}
+
+```
+
+### Create StrBacenPayments
+
+You can pay a charge issued by the BCB to your institution, identified by the `EndToEndId` of the StrBacenPaymentRequest. The `ExternalId` must be unique per participant.
+
+**Note**: only a 400 whose body carries the API's error codes is a refusal. `inputError`, `internalServerError` and
+`unknownError` (and any response the SDK cannot decode) leave the outcome unknown: repeat the call with the same
+`ExternalId`. `repeatedExternalId` on a retry means the entity already exists, so never create it again with another
+`ExternalId`: query with `externalIds` set to the batch's `ExternalId`s and resend only the ones that are missing.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrBacenPayment "github.com/starkinfra/sdk-go/starkinfra/strbacenpayment"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    payments, err := StrBacenPayment.Create(
+        []StrBacenPayment.StrBacenPayment{
+            {
+                Amount:             12050,
+                OriginalEndToEndId: "SLB20220101000000007",
+                ExternalId:         "my-bacen-payment-1",
+                Description:        "STR fee",
+                Tags:               []string{"fees"},
+            },
+        }, nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    for _, payment := range payments {
+        fmt.Println(payment.Id)
+    }
+}
+
+```
+
+### Query StrBacenPayments
+
+You can query multiple Bacen payments according to filters.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrBacenPayment "github.com/starkinfra/sdk-go/starkinfra/strbacenpayment"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 15
+    params["status"] = []string{"success"}
+
+    payments, errorChannel := StrBacenPayment.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case payment, ok := <-payments:
+            if !ok {
+                break loop
+            }
+            fmt.Println(payment)
+        }
+    }
+}
+
+```
+
+### Get a StrBacenPayment
+
+After its creation, information on a Bacen payment may be retrieved by its id.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrBacenPayment "github.com/starkinfra/sdk-go/starkinfra/strbacenpayment"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    payment, err := StrBacenPayment.Get("6755684520968192", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(payment.Id)
+}
+
+```
+
+### Query StrBacenPayment logs
+
+Every change of a StrBacenPayment creates a log with the type of the event, the snapshot of the entity at that moment and the errors reported for it.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Log "github.com/starkinfra/sdk-go/starkinfra/strbacenpayment/log"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 15
+
+    logs, errorChannel := Log.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case log, ok := <-logs:
+            if !ok {
+                break loop
+            }
+            fmt.Println(log)
+        }
+    }
+}
+
+```
+
+### Get a StrBacenPayment log
+
+You can also get a specific log by its id.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Log "github.com/starkinfra/sdk-go/starkinfra/strbacenpayment/log"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    log, err := Log.Get("5718398139318272", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(log.Id)
+}
+
+```
+
+### Query StrBacenPaymentRequests
+
+You can query the charges the BCB issued to your institution according to filters. The resource is read only: the charges arrive from the BCB, and you pay them with StrBacenPayment.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrBacenPaymentRequest "github.com/starkinfra/sdk-go/starkinfra/strbacenpaymentrequest"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 15
+    params["status"] = []string{"created"}
+
+    requests, errorChannel := StrBacenPaymentRequest.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case request, ok := <-requests:
+            if !ok {
+                break loop
+            }
+            fmt.Println(request)
+        }
+    }
+}
+
+```
+
+### Get a StrBacenPaymentRequest
+
+Information on a Bacen payment request may be retrieved by its id.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrBacenPaymentRequest "github.com/starkinfra/sdk-go/starkinfra/strbacenpaymentrequest"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    request, err := StrBacenPaymentRequest.Get("5981626624917504", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(request.Id)
+}
+
+```
+
+### Query StrBacenPaymentRequest logs
+
+Every change of a StrBacenPaymentRequest creates a log with the type of the event, the snapshot of the entity at that moment and the errors reported for it.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Log "github.com/starkinfra/sdk-go/starkinfra/strbacenpaymentrequest/log"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 15
+
+    logs, errorChannel := Log.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case log, ok := <-logs:
+            if !ok {
+                break loop
+            }
+            fmt.Println(log)
+        }
+    }
+}
+
+```
+
+### Get a StrBacenPaymentRequest log
+
+You can also get a specific log by its id.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Log "github.com/starkinfra/sdk-go/starkinfra/strbacenpaymentrequest/log"
     "github.com/starkinfra/sdk-go/tests/utils"
 )
 
