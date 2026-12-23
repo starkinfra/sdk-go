@@ -64,6 +64,9 @@ This SDK version is compatible with the Stark Infra API v2.
         - [StaticBrcode](#create-staticbrcodes): Create static Pix BR codes
         - [DynamicBrcode](#create-dynamicbrcodes): Create dynamic Pix BR codes
         - [BrcodePreview](#create-brcodepreviews): Read data from BR Codes before paying them
+    - [STR](#str)
+        - [StrTedRequest](#create-strtedrequests): Send and receive TEDs
+        - [StrTedReversal](#create-strtedreversals): Reverse the TEDs you received
     - [Ledger](#ledger)
         - [Ledger](#create-ledgers): Track the balance of a given amount
         - [LedgerTransaction](#create-ledgertransactions): Move amounts in and out of a Ledger
@@ -6978,6 +6981,404 @@ func main() {
     for _, preview := range previews {
         fmt.Println(preview.Id)
     }
+}
+
+```
+
+## STR
+
+The STR resources move money through the Brazilian Central Bank's reserve transfer system. The SDK sends what you give
+it and the API validates it. Dates in the filters are strings in the format `"2022-01-01"` and lists are `[]string`.
+
+### Create StrTedRequests
+
+You can send TEDs to any institution registered at the Central Bank. Outbound requests are created with status "created" and queued for delivery to STR.
+
+**Note**: only a 400 whose body carries the API's error codes is a refusal. `inputError`, `internalServerError` and
+`unknownError` (and any response the SDK cannot decode) leave the outcome unknown: repeat the call with the same
+`ExternalId`. `repeatedExternalId` on a retry means the entity already exists, so never create it again with another
+`ExternalId`: query with `externalIds` set to the batch's `ExternalId`s and resend only the ones that are missing.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrTedRequest "github.com/starkinfra/sdk-go/starkinfra/strtedrequest"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    requests, err := StrTedRequest.Create(
+        []StrTedRequest.StrTedRequest{
+            {
+                Amount:                150000,
+                ExternalId:            "my-ted-1",
+                SenderAccountNumber:   "76543-8",
+                SenderBranchCode:      "1234",
+                SenderAccountType:     "checking",
+                SenderName:            "Jamie Lannister",
+                SenderTaxId:           "012.345.678-90",
+                ReceiverBankCode:      "341",
+                ReceiverAccountNumber: "12345-6",
+                ReceiverBranchCode:    "0001",
+                ReceiverAccountType:   "checking",
+                ReceiverName:          "Arya Stark",
+                ReceiverTaxId:         "123.456.789-09",
+                Description:           "Invoice 1234",
+                Tags:                  []string{"invoice-1234"},
+            },
+        }, nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    for _, request := range requests {
+        fmt.Println(request.Id)
+    }
+}
+
+```
+
+### Query StrTedRequests
+
+You can query multiple TED requests according to filters.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrTedRequest "github.com/starkinfra/sdk-go/starkinfra/strtedrequest"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 15
+    params["status"] = []string{"success"}
+
+    requests, errorChannel := StrTedRequest.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case request, ok := <-requests:
+            if !ok {
+                break loop
+            }
+            fmt.Println(request)
+        }
+    }
+}
+
+```
+
+### Get a StrTedRequest
+
+After its creation, information on a TED request may be retrieved by its id.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrTedRequest "github.com/starkinfra/sdk-go/starkinfra/strtedrequest"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    request, err := StrTedRequest.Get("5155165527080960", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(request.Id)
+}
+
+```
+
+### Query StrTedRequest logs
+
+Every change of a StrTedRequest creates a log with the type of the event, the snapshot of the entity at that moment and the errors reported for it.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Log "github.com/starkinfra/sdk-go/starkinfra/strtedrequest/log"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 15
+
+    logs, errorChannel := Log.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case log, ok := <-logs:
+            if !ok {
+                break loop
+            }
+            fmt.Println(log)
+        }
+    }
+}
+
+```
+
+### Get a StrTedRequest log
+
+You can also get a specific log by its id.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Log "github.com/starkinfra/sdk-go/starkinfra/strtedrequest/log"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    log, err := Log.Get("5718398139318272", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(log.Id)
+}
+
+```
+
+### Create StrTedReversals
+
+You can reverse, fully or partially, a TED your institution received. The original operation is identified by its `EndToEndId`.
+
+**Note**: only a 400 whose body carries the API's error codes is a refusal. `inputError`, `internalServerError` and
+`unknownError` (and any response the SDK cannot decode) leave the outcome unknown: repeat the call with the same
+`ExternalId`. `repeatedExternalId` on a retry means the entity already exists, so never create it again with another
+`ExternalId`: query with `externalIds` set to the batch's `ExternalId`s and resend only the ones that are missing.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrTedReversal "github.com/starkinfra/sdk-go/starkinfra/strtedreversal"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    reversals, err := StrTedReversal.Create(
+        []StrTedReversal.StrTedReversal{
+            {
+                Amount:      150000,
+                ExternalId:  "my-reversal-1",
+                EndToEndId:  "STR20220101000000001",
+                Reason:      "invalidAccount",
+                Description: "Wrong account",
+                Tags:        []string{"reversals"},
+            },
+        }, nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    for _, reversal := range reversals {
+        fmt.Println(reversal.Id)
+    }
+}
+
+```
+
+### Query StrTedReversals
+
+You can query multiple TED reversals according to filters.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrTedReversal "github.com/starkinfra/sdk-go/starkinfra/strtedreversal"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 15
+    params["status"] = []string{"success"}
+
+    reversals, errorChannel := StrTedReversal.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case reversal, ok := <-reversals:
+            if !ok {
+                break loop
+            }
+            fmt.Println(reversal)
+        }
+    }
+}
+
+```
+
+### Get a StrTedReversal
+
+After its creation, information on a TED reversal may be retrieved by its id.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrTedReversal "github.com/starkinfra/sdk-go/starkinfra/strtedreversal"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    reversal, err := StrTedReversal.Get("6280549418565632", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(reversal.Id)
+}
+
+```
+
+### Query StrTedReversal logs
+
+Every change of a StrTedReversal creates a log with the type of the event, the snapshot of the entity at that moment and the errors reported for it.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Log "github.com/starkinfra/sdk-go/starkinfra/strtedreversal/log"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 15
+
+    logs, errorChannel := Log.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case log, ok := <-logs:
+            if !ok {
+                break loop
+            }
+            fmt.Println(log)
+        }
+    }
+}
+
+```
+
+### Get a StrTedReversal log
+
+You can also get a specific log by its id.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Log "github.com/starkinfra/sdk-go/starkinfra/strtedreversal/log"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    log, err := Log.Get("5718398139318272", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(log.Id)
 }
 
 ```
