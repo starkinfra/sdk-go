@@ -1,11 +1,6 @@
 package unit
 
 import (
-	"go/ast"
-	"go/parser"
-	"go/token"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -290,26 +285,6 @@ func TestStrBacenPaymentRequestGetParsesTheOptionalFields(t *testing.T) {
 	assert.Equal(t, "1234", got.BranchCode)
 }
 
-// Go cannot check at run time that a package exports no Create, so the test reads the package source.
 func TestStrBacenPaymentRequestIsReadOnly(t *testing.T) {
-	dir := "../../starkinfra/strbacenpaymentrequest"
-	entries, err := os.ReadDir(dir)
-	require.NoError(t, err)
-	parsed := 0
-	for _, entry := range entries {
-		if entry.IsDir() || filepath.Ext(entry.Name()) != ".go" {
-			continue
-		}
-		file, err := parser.ParseFile(token.NewFileSet(), filepath.Join(dir, entry.Name()), nil, 0)
-		require.NoError(t, err)
-		parsed++
-		for _, decl := range file.Decls {
-			fn, isFunc := decl.(*ast.FuncDecl)
-			if !isFunc {
-				continue
-			}
-			assert.False(t, fn.Recv == nil && fn.Name.Name == "Create", "%s declares func Create", entry.Name())
-		}
-	}
-	require.NotZero(t, parsed)
+	assertNoTopLevelFunctions(t, "../../starkinfra/strbacenpaymentrequest", "Create")
 }

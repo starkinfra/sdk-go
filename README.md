@@ -74,6 +74,8 @@ This SDK version is compatible with the Stark Infra API v2.
         - [StrJudicialRequest](#create-strjudicialrequests): Settle judicial deposits
         - [StrBacenPayment](#create-strbacenpayments): Pay the charges issued by the BCB
         - [StrBacenPaymentRequest](#query-strbacenpaymentrequests): Read the charges issued by the BCB
+        - [StrBalance](#query-strbalances): Read the balances of your STR accounts
+        - [StrNotification](#query-strnotifications): Read the operational events STR publishes to you
     - [Ledger](#ledger)
         - [Ledger](#create-ledgers): Track the balance of a given amount
         - [LedgerTransaction](#create-ledgertransactions): Move amounts in and out of a Ledger
@@ -8696,6 +8698,119 @@ func main() {
     }
 
     fmt.Println(log.Id)
+}
+
+```
+
+### Query StrBalances
+
+You can query the current balance of your settlement and electronic accounts at the BCB. The resource is read only, and the route is not paginated: it always returns every account at once.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrBalance "github.com/starkinfra/sdk-go/starkinfra/strbalance"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    balances, errorChannel := StrBalance.Query(nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case balance, ok := <-balances:
+            if !ok {
+                break loop
+            }
+            fmt.Println(balance)
+        }
+    }
+}
+
+```
+
+### Query StrNotifications
+
+You can query the operational events STR published to your institution, such as the opening and closing of the session or a published balance. The resource is read only. The `referenceDate`, `after` and `before` filters are strings in the format `"2022-01-01"`.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrNotification "github.com/starkinfra/sdk-go/starkinfra/strnotification"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 15
+    params["types"] = []string{"strOpen", "strClose"}
+    params["referenceDate"] = "2022-01-01"
+
+    notifications, errorChannel := StrNotification.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case notification, ok := <-notifications:
+            if !ok {
+                break loop
+            }
+            fmt.Println(notification)
+        }
+    }
+}
+
+```
+
+### Get a StrNotification
+
+Information on a notification may be retrieved by its id.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrNotification "github.com/starkinfra/sdk-go/starkinfra/strnotification"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    notification, err := StrNotification.Get("4644337115725824", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(notification.Id)
 }
 
 ```

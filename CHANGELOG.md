@@ -17,6 +17,7 @@ Given a version number MAJOR.MINOR.PATCH, increment:
 - StrTedRequest and StrTedReversal resources, with their Log sub-resources
 - StrInternalRequest, StrExternalRequest, StrInstitutionRequest, StrInstitutionReversal and StrJudicialRequest resources, with their Log sub-resources
 - StrBacenPayment and StrBacenPaymentRequest resources, with their Log sub-resources
+- StrBalance and StrNotification resources
 
 ## [1.6.0] - 2026-12-18
 ### Changed

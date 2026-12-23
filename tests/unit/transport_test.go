@@ -4,6 +4,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"io"
 	"net/http"
 	"os"
@@ -143,7 +146,7 @@ var failureCases = []failureCase{
 	{name: "400 with empty errors", response: status(400, `{"errors": []}`), codes: []string{"unknownError"}},
 	{name: "200 not JSON", response: ok("<html>ok</html>"), codes: []string{"unknownError"}},
 	{name: "200 without the envelope", response: ok(`{"message": "done"}`), codes: []string{"unknownError"}, skipQuery: true},
-	{name: "200 with a wrong envelope", response: ok(`{"message": "done", "requests": "x", "request": "x", "payments": "x", "payment": "x", "reversals": "x", "reversal": "x", "logs": "x", "log": "x"}`), codes: []string{"unknownError"}},
+	{name: "200 with a wrong envelope", response: ok(`{"message": "done", "requests": "x", "request": "x", "payments": "x", "payment": "x", "reversals": "x", "reversal": "x", "logs": "x", "log": "x", "balances": "x", "notifications": "x", "notification": "x"}`), codes: []string{"unknownError"}},
 }
 
 // assertFailures runs call against each failure case and checks the codes it returns.
@@ -209,4 +212,34 @@ func queryKeepsDecodableItems[T any](t *testing.T, body string, query func(user 
 	assert.Equal(t, []string{"unknownError"}, codesOf(failures[0]))
 	require.Len(t, got, 1)
 	return got
+}
+
+// assertNoTopLevelFunctions reads the package source, because Go cannot check at run time that a package exports no Create.
+func assertNoTopLevelFunctions(t *testing.T, dir string, forbidden ...string) {
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	parsed := 0
+	for _, entry := range entries {
+		if entry.IsDir() || filepath.Ext(entry.Name()) != ".go" {
+			continue
+		}
+		file, err := parser.ParseFile(token.NewFileSet(), filepath.Join(dir, entry.Name()), nil, 0)
+		require.NoError(t, err)
+		parsed++
+		for _, decl := range file.Decls {
+			fn, isFunc := decl.(*ast.FuncDecl)
+			if !isFunc || fn.Recv != nil {
+				continue
+			}
+			for _, name := range forbidden {
+				assert.NotEqual(t, name, fn.Name.Name, "%s declares func %s", entry.Name(), name)
+			}
+		}
+	}
+	require.NotZero(t, parsed)
+}
+
+func assertNoLogDirectory(t *testing.T, dir string) {
+	_, err := os.Stat(filepath.Join(dir, "log"))
+	assert.True(t, os.IsNotExist(err), "%s has a log subdirectory", dir)
 }
