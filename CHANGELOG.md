@@ -18,6 +18,7 @@ Given a version number MAJOR.MINOR.PATCH, increment:
 - StrInternalRequest, StrExternalRequest, StrInstitutionRequest, StrInstitutionReversal and StrJudicialRequest resources, with their Log sub-resources
 - StrBacenPayment and StrBacenPaymentRequest resources, with their Log sub-resources
 - StrBalance and StrNotification resources
+- StrStatement resource, with the Csv and Chunk downloads
 
 ## [1.6.0] - 2026-12-18
 ### Changed

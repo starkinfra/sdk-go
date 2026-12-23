@@ -146,7 +146,7 @@ var failureCases = []failureCase{
 	{name: "400 with empty errors", response: status(400, `{"errors": []}`), codes: []string{"unknownError"}},
 	{name: "200 not JSON", response: ok("<html>ok</html>"), codes: []string{"unknownError"}},
 	{name: "200 without the envelope", response: ok(`{"message": "done"}`), codes: []string{"unknownError"}, skipQuery: true},
-	{name: "200 with a wrong envelope", response: ok(`{"message": "done", "requests": "x", "request": "x", "payments": "x", "payment": "x", "reversals": "x", "reversal": "x", "logs": "x", "log": "x", "balances": "x", "notifications": "x", "notification": "x"}`), codes: []string{"unknownError"}},
+	{name: "200 with a wrong envelope", response: ok(`{"message": "done", "requests": "x", "request": "x", "payments": "x", "payment": "x", "reversals": "x", "reversal": "x", "logs": "x", "log": "x", "balances": "x", "notifications": "x", "notification": "x", "statements": "x", "statement": "x"}`), codes: []string{"unknownError"}},
 }
 
 // assertFailures runs call against each failure case and checks the codes it returns.
@@ -160,6 +160,31 @@ func assertFailures(t *testing.T, isQuery bool, call func(t *testing.T, user pro
 			assert.Equal(t, tc.codes, call(t, exampleUser(t)))
 		})
 	}
+}
+
+// downloadFailureCaseCount is the failure cases that apply to a download: the 14 of the table minus the three 200s,
+// plus the 400 bodies {} and {"errors": null}, which leave no error entry to report.
+const downloadFailureCaseCount = 13
+
+// assertDownloadFailures runs call against the failure cases of a download. It returns any 200 body as received, so the
+// 200 cases do not apply; a non-200 answer without error entries must still come back as unknownError.
+func assertDownloadFailures(t *testing.T, call func(t *testing.T, user project.Project) []string) {
+	cases := append([]failureCase{
+		{name: "400 with an empty object", response: status(400, `{}`), codes: []string{"unknownError"}},
+		{name: "400 with null errors", response: status(400, `{"errors": null}`), codes: []string{"unknownError"}},
+	}, failureCases...)
+	ran := 0
+	for _, tc := range cases {
+		if tc.response.Err == nil && tc.response.Status == 200 {
+			continue
+		}
+		ran++
+		t.Run(tc.name, func(t *testing.T) {
+			fakeApi(t, tc.response)
+			assert.Equal(t, tc.codes, call(t, exampleUser(t)))
+		})
+	}
+	require.Equal(t, downloadFailureCaseCount, ran)
 }
 
 func codesOf(err Error.StarkErrors) []string {

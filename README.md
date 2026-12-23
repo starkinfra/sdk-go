@@ -76,6 +76,7 @@ This SDK version is compatible with the Stark Infra API v2.
         - [StrBacenPaymentRequest](#query-strbacenpaymentrequests): Read the charges issued by the BCB
         - [StrBalance](#query-strbalances): Read the balances of your STR accounts
         - [StrNotification](#query-strnotifications): Read the operational events STR publishes to you
+        - [StrStatement](#create-a-strstatement): Request the statement of your treasury accounts
     - [Ledger](#ledger)
         - [Ledger](#create-ledgers): Track the balance of a given amount
         - [LedgerTransaction](#create-ledgertransactions): Move amounts in and out of a Ledger
@@ -8811,6 +8812,181 @@ func main() {
     }
 
     fmt.Println(notification.Id)
+}
+
+```
+
+### Create a StrStatement
+
+A statement reports one of your treasury accounts at the BCB over a time window on a single movement date. It is created with status `created` and filled asynchronously. The Core does not convert times to UTC: pass `After` and `Before` in `time.UTC`. A midnight value is sent as the date alone and any other time with its own clock and microseconds followed by a literal `+00:00` (`time.Now().UTC()` goes out as `.123456+00:00`). The API checks the window. After a failure that is not a 400 refusal, query the statements before creating again.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrStatement "github.com/starkinfra/sdk-go/starkinfra/strstatement"
+    "github.com/starkinfra/sdk-go/tests/utils"
+    "time"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    after := time.Date(2022, 1, 1, 0, 0, 0, 0, time.UTC)
+    before := time.Date(2022, 1, 1, 23, 59, 59, 0, time.UTC)
+
+    statement, err := StrStatement.Create(
+        StrStatement.StrStatement{
+            Type:   "settlement",
+            After:  &after,
+            Before: &before,
+        }, nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(statement.Id)
+}
+
+```
+
+### Query StrStatements
+
+You can query the statements you requested, most recent first. The route has no filter besides `limit`. The balances are only meaningful when the status is `success`.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrStatement "github.com/starkinfra/sdk-go/starkinfra/strstatement"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 10
+
+    statements, errorChannel := StrStatement.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case statement, ok := <-statements:
+            if !ok {
+                break loop
+            }
+            fmt.Println(statement)
+        }
+    }
+}
+
+```
+
+### Get a StrStatement
+
+Information on a statement may be retrieved by its id.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrStatement "github.com/starkinfra/sdk-go/starkinfra/strstatement"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    statement, err := StrStatement.Get("9902000000000001", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(statement.Id)
+}
+
+```
+
+### Get a StrStatement .csv file
+
+Once the status of a statement is `success`, you can download every chunk concatenated into a single .csv file. The bytes are returned as received: gzip-compressed as the API serves them, unless the response carries `Content-Encoding: gzip`, in which case Go's HTTP transport decompresses it first.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrStatement "github.com/starkinfra/sdk-go/starkinfra/strstatement"
+    "github.com/starkinfra/sdk-go/tests/utils"
+    "os"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    csv, err := StrStatement.Csv("9902000000000001", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    // the bytes are gzip unless Go's transport already decoded them (the response carried Content-Encoding: gzip)
+    os.WriteFile("str-statement-9902000000000001.csv.gz", csv, 0666)
+}
+
+```
+
+### Get a StrStatement chunk
+
+A statement is split into chunks, numbered from 1 up to its `ChunkCount`. To download one of them, run:
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrStatement "github.com/starkinfra/sdk-go/starkinfra/strstatement"
+    "github.com/starkinfra/sdk-go/tests/utils"
+    "os"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    chunk, err := StrStatement.Chunk("9902000000000001", 1, nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    // the bytes are gzip unless Go's transport already decoded them (the response carried Content-Encoding: gzip)
+    os.WriteFile("str-statement-9902000000000001-chunk-1.csv.gz", chunk, 0666)
 }
 
 ```
