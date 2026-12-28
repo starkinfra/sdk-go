@@ -97,6 +97,7 @@ This SDK version is compatible with the Stark Infra API v2.
     - [Webhook](#webhook):
         - [Webhook](#create-a-webhook-subscription): Configure your webhook endpoints and subscriptions
         - [WebhookEvents](#process-webhook-events): Manage Webhook events
+        - [STR webhook events](#process-str-webhook-events): Process the events of the STR subscriptions
         - [WebhookEventAttempts](#query-failed-webhook-event-delivery-attempts-information): Query failed webhook event deliveries
         - [PublicKeys](#query-stark-infra-public-keys): Public keys used by Stark Infra to sign its messages
     - [Request](#request): Send a custom request to Stark Infra. This can be used to access features that haven't been mapped yet.
@@ -12052,6 +12053,67 @@ func main() {
         fmt.Println(event.Log)
     } else if event.Subscription == "business-identity" {
         fmt.Println(event.Log)
+    }
+}
+
+```
+
+### Process STR webhook events
+
+`ParseLog` also converts the logs of the STR subscriptions into the Log struct of their resource.
+The subscription must match exactly: `str-ted-request.in`, `str-ted-request.out`, `str-ted-reversal.in`,
+`str-ted-reversal.out`, `str-external-request.in`, `str-external-request.out`, `str-institution-request.in`,
+`str-institution-request.out`, `str-institution-reversal.in`, `str-institution-reversal.out`,
+`str-internal-request.in`, `str-internal-request.out`, `str-judicial-request.out`, `str-bacen-payment`,
+`str-bacen-payment-request`, `str-internal-request-scheduler` and `bacen-user-permission-holmes`.
+Any other STR subscription (`str-notification`, `str-external-reversal.in`, `str-external-reversal.out`, `str-statement`) keeps `Log` as the raw map.
+If the log of an STR event cannot be decoded, `ParseLog` returns an `unknownError`, and so does `Event.Page`.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "strings"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Event "github.com/starkinfra/sdk-go/starkinfra/event"
+    StrTedRequestLog "github.com/starkinfra/sdk-go/starkinfra/strtedrequest/log"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    request := listen() // this is the method you made to get the events posted to your webhook endpoint
+
+    headers := map[string]string{}
+    for key, value := range request.Headers {
+        headers[strings.ToLower(key)] = value
+    }
+    event, err := Event.Parse(
+        request.Data,
+        headers["digital-signature"],
+        nil,
+    )
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+        return
+    }
+
+    event, err = event.ParseLog()
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+        return
+    }
+
+    if event.Subscription == "str-ted-request.in" || event.Subscription == "str-ted-request.out" {
+        log := event.Log.(StrTedRequestLog.Log)
+        fmt.Println(log.Request.Id)
     }
 }
 

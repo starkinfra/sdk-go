@@ -21,6 +21,9 @@ Given a version number MAJOR.MINOR.PATCH, increment:
 - StrStatement resource, with the Csv and Chunk downloads
 - StrInternalRequestScheduler and BacenUserPermissionHolmes resources, with their Log sub-resources
 - StrInstitution resource
+- STR subscriptions in Event.ParseLog(), which resolve the Log of the 17 STR subscriptions into the Log struct of their resource
+### Changed
+- Event.ParseLog() now returns the Log struct, instead of the raw map, for the STR subscriptions; Event.Page, which parses every event, now types them too and returns an error when an STR log does not decode, as it already does for the other typed subscriptions
 
 ## [1.6.0] - 2026-12-18
 ### Changed
