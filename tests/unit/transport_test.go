@@ -146,7 +146,7 @@ var failureCases = []failureCase{
 	{name: "400 with empty errors", response: status(400, `{"errors": []}`), codes: []string{"unknownError"}},
 	{name: "200 not JSON", response: ok("<html>ok</html>"), codes: []string{"unknownError"}},
 	{name: "200 without the envelope", response: ok(`{"message": "done"}`), codes: []string{"unknownError"}, skipQuery: true},
-	{name: "200 with a wrong envelope", response: ok(`{"message": "done", "requests": "x", "request": "x", "payments": "x", "payment": "x", "reversals": "x", "reversal": "x", "logs": "x", "log": "x", "balances": "x", "notifications": "x", "notification": "x", "statements": "x", "statement": "x"}`), codes: []string{"unknownError"}},
+	{name: "200 with a wrong envelope", response: ok(`{"message": "done", "requests": "x", "request": "x", "payments": "x", "payment": "x", "reversals": "x", "reversal": "x", "logs": "x", "log": "x", "balances": "x", "notifications": "x", "notification": "x", "statements": "x", "statement": "x", "schedulers": "x", "scheduler": "x", "holmes": "x"}`), codes: []string{"unknownError"}},
 }
 
 // assertFailures runs call against each failure case and checks the codes it returns.

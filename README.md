@@ -77,6 +77,8 @@ This SDK version is compatible with the Stark Infra API v2.
         - [StrBalance](#query-strbalances): Read the balances of your STR accounts
         - [StrNotification](#query-strnotifications): Read the operational events STR publishes to you
         - [StrStatement](#create-a-strstatement): Request the statement of your treasury accounts
+        - [StrInternalRequestScheduler](#create-a-strinternalrequestscheduler): Schedule the automatic movement between your treasury accounts
+        - [BacenUserPermissionHolmes](#create-bacenuserpermissionholmes): Query the permissions a tax id holds at the BCB
     - [Ledger](#ledger)
         - [Ledger](#create-ledgers): Track the balance of a given amount
         - [LedgerTransaction](#create-ledgertransactions): Move amounts in and out of a Ledger
@@ -8987,6 +8989,411 @@ func main() {
 
     // the bytes are gzip unless Go's transport already decoded them (the response carried Content-Encoding: gzip)
     os.WriteFile("str-statement-9902000000000001-chunk-1.csv.gz", chunk, 0666)
+}
+
+```
+
+### Create a StrInternalRequestScheduler
+
+You can register at the Central Bank an automatic movement of funds between your treasury accounts. Each institution holds a single scheduler: the API rejects the call if one already exists or is still being registered. For each account (settlement and electronic) send either the percentage (a string) or the amount (in cents), never both. The SDK does not check it: the API does.
+
+**Note**: only a 400 whose body carries the API's error codes is a refusal. `inputError`, `internalServerError` and `unknownError` (and any response the SDK cannot decode) leave the outcome unknown. There is no `ExternalId`: before calling again, query the schedulers. The scheduler is created with status `created` and changes only reflect on it once the Central Bank confirms them: follow the logs. A scheduler read from the API returns the unused side as `""` and `0`; with `omitempty`, sending it again to `Create` does not carry them.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrInternalRequestScheduler "github.com/starkinfra/sdk-go/starkinfra/strinternalrequestscheduler"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    scheduler, err := StrInternalRequestScheduler.Create(
+        StrInternalRequestScheduler.StrInternalRequestScheduler{
+            SettlementPercentage: "80",
+            ElectronicAmount:     1000000,
+        }, nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(scheduler.Id)
+}
+
+```
+
+### Query StrInternalRequestSchedulers
+
+You can query the schedulers of your institution according to filters.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrInternalRequestScheduler "github.com/starkinfra/sdk-go/starkinfra/strinternalrequestscheduler"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 15
+    params["status"] = []string{"active"}
+
+    schedulers, errorChannel := StrInternalRequestScheduler.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case scheduler, ok := <-schedulers:
+            if !ok {
+                break loop
+            }
+            fmt.Println(scheduler)
+        }
+    }
+}
+
+```
+
+### Get a StrInternalRequestScheduler
+
+After its creation, information on a scheduler may be retrieved by its id. The API refuses the request while the scheduler is `created` or while an update is pending: follow it through the query and the logs meanwhile.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrInternalRequestScheduler "github.com/starkinfra/sdk-go/starkinfra/strinternalrequestscheduler"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    scheduler, err := StrInternalRequestScheduler.Get("5629499534213120", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(scheduler.Id)
+}
+
+```
+
+### Update a StrInternalRequestScheduler
+
+The update replaces the whole configuration: send every key you want to keep, because a key you leave out is removed from the scheduler. The map is sent as it is: a `nil` value is dropped, `""` and `0` are sent, and the Core rewrites RFC 3339 text in the values (midnight becomes the date alone, any other time gets a literal `+00:00`). Put only the value in use for each account, never both.
+
+**Note**: the change is queued to the Central Bank and takes effect only once it confirms; follow it through the logs. The API refuses the update while the scheduler is `created` and while a previous update is pending. There is no `ExternalId`: after an unknown error, look for an `updating` log of the scheduler created after your call and whose snapshot carries the configuration you sent, before calling again. A refusal because an update is pending can mean your earlier call was accepted.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrInternalRequestScheduler "github.com/starkinfra/sdk-go/starkinfra/strinternalrequestscheduler"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    scheduler, err := StrInternalRequestScheduler.Update(
+        "5629499534213120",
+        map[string]interface{}{
+            "settlementPercentage": "50",
+            "electronicAmount":     1000000,
+        }, nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(scheduler.Status)
+}
+
+```
+
+### Query StrInternalRequestScheduler logs
+
+Every change of a StrInternalRequestScheduler creates a log with the type of the event, the snapshot of the scheduler at that moment and the errors reported for it.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Log "github.com/starkinfra/sdk-go/starkinfra/strinternalrequestscheduler/log"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 15
+    params["schedulerIds"] = []string{"5629499534213120"}
+
+    logs, errorChannel := Log.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case log, ok := <-logs:
+            if !ok {
+                break loop
+            }
+            fmt.Println(log)
+        }
+    }
+}
+
+```
+
+### Get a StrInternalRequestScheduler log
+
+You can also get a specific log by its id.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Log "github.com/starkinfra/sdk-go/starkinfra/strinternalrequestscheduler/log"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    log, err := Log.Get("5718398139318272", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(log.Id)
+}
+
+```
+
+### Create BacenUserPermissionHolmes
+
+You can ask the Central Bank which permissions a tax id holds. The query is created with status `created` and resolved asynchronously: the answer lands in `Status`, `Result` and `Permissions`.
+
+**Note**: only a 400 whose body carries the API's error codes is a refusal. `inputError`, `internalServerError` and `unknownError` (and any response the SDK cannot decode) leave the outcome unknown. There is no `ExternalId`: send a tag unique to each call and query by it before calling again.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    BacenUserPermissionHolmes "github.com/starkinfra/sdk-go/starkinfra/bacenuserpermissionholmes"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    holmes, err := BacenUserPermissionHolmes.Create(
+        []BacenUserPermissionHolmes.BacenUserPermissionHolmes{
+            {
+                TaxId: "012.345.678-90",
+                Tags:  []string{"onboarding-check-0001"},
+            },
+        }, nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    for _, entity := range holmes {
+        fmt.Println(entity.Id)
+    }
+}
+
+```
+
+### Query BacenUserPermissionHolmes
+
+You can query multiple permission queries according to filters.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    BacenUserPermissionHolmes "github.com/starkinfra/sdk-go/starkinfra/bacenuserpermissionholmes"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 15
+    params["tags"] = []string{"onboarding-check-0001"}
+
+    holmes, errorChannel := BacenUserPermissionHolmes.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case entity, ok := <-holmes:
+            if !ok {
+                break loop
+            }
+            fmt.Println(entity)
+        }
+    }
+}
+
+```
+
+### Get a BacenUserPermissionHolmes
+
+After its creation, information on a permission query may be retrieved by its id.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    BacenUserPermissionHolmes "github.com/starkinfra/sdk-go/starkinfra/bacenuserpermissionholmes"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    holmes, err := BacenUserPermissionHolmes.Get("5203062548709376", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(holmes.Id)
+}
+
+```
+
+### Query BacenUserPermissionHolmes logs
+
+Every change of a BacenUserPermissionHolmes creates a log with the type of the event, the snapshot of the permission query at that moment and the errors reported for it.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Log "github.com/starkinfra/sdk-go/starkinfra/bacenuserpermissionholmes/log"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["limit"] = 15
+    params["holmesIds"] = []string{"5203062548709376"}
+
+    logs, errorChannel := Log.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case log, ok := <-logs:
+            if !ok {
+                break loop
+            }
+            fmt.Println(log)
+        }
+    }
+}
+
+```
+
+### Get a BacenUserPermissionHolmes log
+
+You can also get a specific log by its id.
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Log "github.com/starkinfra/sdk-go/starkinfra/bacenuserpermissionholmes/log"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    log, err := Log.Get("5718398139318272", nil)
+    if err.Errors != nil {
+        for _, e := range err.Errors {
+            fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+        }
+    }
+
+    fmt.Println(log.Id)
 }
 
 ```
