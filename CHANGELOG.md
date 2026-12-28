@@ -20,6 +20,7 @@ Given a version number MAJOR.MINOR.PATCH, increment:
 - StrBalance and StrNotification resources
 - StrStatement resource, with the Csv and Chunk downloads
 - StrInternalRequestScheduler and BacenUserPermissionHolmes resources, with their Log sub-resources
+- StrInstitution resource
 
 ## [1.6.0] - 2026-12-18
 ### Changed

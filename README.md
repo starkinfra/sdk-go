@@ -79,6 +79,7 @@ This SDK version is compatible with the Stark Infra API v2.
         - [StrStatement](#create-a-strstatement): Request the statement of your treasury accounts
         - [StrInternalRequestScheduler](#create-a-strinternalrequestscheduler): Schedule the automatic movement between your treasury accounts
         - [BacenUserPermissionHolmes](#create-bacenuserpermissionholmes): Query the permissions a tax id holds at the BCB
+        - [StrInstitution](#query-strinstitutions): Read the institutions registered as STR participants
     - [Ledger](#ledger)
         - [Ledger](#create-ledgers): Track the balance of a given amount
         - [LedgerTransaction](#create-ledgertransactions): Move amounts in and out of a Ledger
@@ -9394,6 +9395,48 @@ func main() {
     }
 
     fmt.Println(log.Id)
+}
+
+```
+
+### Query StrInstitutions
+
+You can query the institutions registered as STR participants at the BCB. The resource is read only, and the route is not paginated: one call returns the matching institutions up to `limit`, which accepts up to 10000. Without `limit` the API's default applies, so pass it to get the whole list. The filters are `limit` (int), `codes` and `ispbs` (`[]string`) and `search` (string).
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    StrInstitution "github.com/starkinfra/sdk-go/starkinfra/strinstitution"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    institutions, errorChannel := StrInstitution.Query(map[string]interface{}{
+        "limit": 10000,
+        "codes": []string{"341", "237"},
+    }, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case institution, ok := <-institutions:
+            if !ok {
+                break loop
+            }
+            fmt.Println(institution)
+        }
+    }
 }
 
 ```
