@@ -12066,8 +12066,17 @@ The subscription must match exactly: `str-ted-request.in`, `str-ted-request.out`
 `str-institution-request.out`, `str-institution-reversal.in`, `str-institution-reversal.out`,
 `str-internal-request.in`, `str-internal-request.out`, `str-judicial-request.out`, `str-bacen-payment`,
 `str-bacen-payment-request`, `str-internal-request-scheduler` and `bacen-user-permission-holmes`.
-Any other STR subscription (`str-notification`, `str-external-reversal.in`, `str-external-reversal.out`, `str-statement`) keeps `Log` as the raw map.
-If the log of an STR event cannot be decoded, `ParseLog` returns an `unknownError`, and so does `Event.Page`.
+Any other subscription keeps `Log` as the raw map.
+If the log of an STR event cannot be decoded, `ParseLog` returns an `unknownError` together with the event, whose `Log` is still the raw map.
+`ParseLog` only decodes the log: it does not check where the event came from.
+A webhook event is authentic only after `Event.Parse` has verified its signature, as in the example below.
+An event whose log does not decode keeps its raw `Log`, so keep the event and process the raw log instead of dropping it.
+`Event.Page` calls `ParseLog` on every event of the page and returns that `unknownError` for the whole page, with no events and no cursor, so asking for the same cursor again fails again.
+`Event.Get` does not help you move on: it only fetches an event whose id you already know.
+To keep reading, switch to `Event.Query` with the same filters you passed to `Event.Page` (`after`, `before`, `isDelivered`) and a `limit`.
+It follows the cursors itself and never decodes the logs, so the event that broke the page arrives with its raw `Log` like the others.
+It starts again from the first page of those filters, so skip the events you already processed, by their `Id`.
+Read both channels until both close, call `ParseLog` on each event and keep the events whose log does not decode, as in the second example below.
 
 ```golang
 package main
@@ -12108,12 +12117,59 @@ func main() {
         for _, e := range err.Errors {
             fmt.Printf("code: %s, message: %s", e.Code, e.Message)
         }
+        fmt.Println(event.Log) // Event.Parse verified the signature above; ParseLog only decodes the log, so keep the raw log to process it later
         return
     }
 
     if event.Subscription == "str-ted-request.in" || event.Subscription == "str-ted-request.out" {
         log := event.Log.(StrTedRequestLog.Log)
         fmt.Println(log.Request.Id)
+    }
+}
+
+```
+
+To keep reading the events after `Event.Page` fails on an STR log, run:
+
+```golang
+package main
+
+import (
+    "fmt"
+    "github.com/starkinfra/sdk-go/starkinfra"
+    Event "github.com/starkinfra/sdk-go/starkinfra/event"
+    "github.com/starkinfra/sdk-go/tests/utils"
+)
+
+func main() {
+
+    starkinfra.User = utils.ExampleProject
+
+    var params = map[string]interface{}{}
+    params["isDelivered"] = false
+    params["limit"] = 100
+
+    events, errorChannel := Event.Query(params, nil)
+    loop:
+    for {
+        select {
+        case err := <-errorChannel:
+            if err.Errors != nil {
+                for _, e := range err.Errors {
+                    fmt.Printf("code: %s, message: %s", e.Code, e.Message)
+                }
+            }
+        case event, ok := <-events:
+            if !ok {
+                break loop
+            }
+            parsed, err := event.ParseLog()
+            if err.Errors != nil {
+                fmt.Println(event.Id, event.Log) // the log did not decode: keep the raw log to process it later
+                continue
+            }
+            fmt.Println(parsed.Id, parsed.Subscription)
+        }
     }
 }
 

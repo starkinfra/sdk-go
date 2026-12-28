@@ -189,6 +189,7 @@ func TestStrInstitutionQueryDoesNotReadTheParamsAfterReturning(t *testing.T) {
 
 func TestStrInstitutionQueryLeavesTheCallersMapUntouched(t *testing.T) {
 	fakeApi(t, ok(fixture(t, institutionFixture, "GET /v2/str-institution")))
+	// "search" takes a string; a bool is used only because the Core's UrlEncode rewrites bool values in the map it encodes.
 	params := map[string]interface{}{"search": true}
 
 	_, failures := drain(StrInstitution.Query(params, exampleUser(t)))

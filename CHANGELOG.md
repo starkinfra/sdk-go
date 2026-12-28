@@ -23,7 +23,7 @@ Given a version number MAJOR.MINOR.PATCH, increment:
 - StrInstitution resource
 - STR subscriptions in Event.ParseLog(), which resolve the Log of the 17 STR subscriptions into the Log struct of their resource
 ### Changed
-- Event.ParseLog() now returns the Log struct, instead of the raw map, for the STR subscriptions; Event.Page, which parses every event, now types them too and returns an error when an STR log does not decode, as it already does for the other typed subscriptions
+- Event.ParseLog() now returns the Log struct, instead of the raw map, for the STR subscriptions; Event.Page, which parses every event, now types them too and, when an STR log does not decode, returns an error with no events and no cursor, as it already does for the other typed subscriptions; Event.Query and Event.Get keep every log raw
 
 ## [1.6.0] - 2026-12-18
 ### Changed

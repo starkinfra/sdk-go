@@ -61,10 +61,10 @@ func Create(requests []StrInternalRequest, user user.User) ([]StrInternalRequest
 	//
 	//	Send a slice of StrInternalRequest structs for creation at the Stark Infra API. The structs are sent as they are:
 	//	the SDK does not validate or convert them. The Core only changes the body on the wire: keys become lowerCamel,
-	//	nil values are dropped, and the text in field values and nested objects (not in list elements) that is in
-	//	RFC 3339 format is rewritten: midnight becomes the date alone, any other time becomes the local clock followed
-	//	by a literal "+00:00", with no conversion to UTC. Keys of nested maps become lowerCamel too. With omitempty, a
-	//	field with the zero value (0 or "") is not sent.
+	//	nil values are dropped, and the text in field values, in nested objects and in objects inside lists (not plain
+	//	strings inside lists) that is in RFC 3339 format is rewritten: midnight becomes the date alone, any other time
+	//	becomes the local clock followed by a literal "+00:00", with no conversion to UTC. Keys of nested maps become
+	//	lowerCamel too. With omitempty, a field with the zero value (0 or "") is not sent.
 	//
 	//	Errors: only a 400 whose body is the API's {"errors": [...]} list carries its codes in err.Errors (ex:
 	//	"repeatedExternalId"), and that is a refusal. Every other failure leaves the outcome unknown, because the internal requests

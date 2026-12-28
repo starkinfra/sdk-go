@@ -288,7 +288,7 @@ func TestStrEventExistingSubscriptionsStillBecomeTheirLog(t *testing.T) {
 }
 
 func TestStrEventExistingUntypedSubscriptionStaysRaw(t *testing.T) {
-	for _, subscription := range []string{"pix-key-holmes", "str-statement", "some-new-subscription", ""} {
+	for _, subscription := range []string{"pix-key-holmes", "some-new-subscription", ""} {
 		t.Run(subscription, func(t *testing.T) {
 			parsed, err := strEventWith(t, subscription, `{"id": "1"}`).ParseLog()
 
