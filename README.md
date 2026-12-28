@@ -7004,14 +7004,19 @@ func main() {
 The STR resources move money through the Brazilian Central Bank's reserve transfer system. The SDK sends what you give
 it and the API validates it. Dates in the filters are strings in the format `"2022-01-01"` and lists are `[]string`.
 
+The Core changes the body only on the wire: keys become lowerCamel, the keys of nested maps too, and `nil` values are
+dropped. Text in RFC 3339 format, in field values, in nested objects and in objects inside lists (not plain strings
+inside lists), is rewritten: midnight becomes the date alone and any other time becomes the local clock followed by a
+literal `+00:00`, with no conversion to UTC. With `omitempty`, a field with the zero value (`0` or `""`) is not sent.
+A struct read from the API and sent again goes with its return-only fields that are not zero, and its `Created` and
+`Updated` are rewritten by the same rule.
+
 ### Create StrTedRequests
 
 You can send TEDs to any institution registered at the Central Bank. Outbound requests are created with status "created" and queued for delivery to STR.
 
-**Note**: only a 400 whose body carries the API's error codes is a refusal. `inputError`, `internalServerError` and
-`unknownError` (and any response the SDK cannot decode) leave the outcome unknown: repeat the call with the same
-`ExternalId`. `repeatedExternalId` on a retry means the entity already exists, so never create it again with another
-`ExternalId`: query with `externalIds` set to the batch's `ExternalId`s and resend only the ones that are missing.
+**Note**: after an error that is not a refusal, repeat the call with the same `ExternalId`s; see
+[Handling errors](#handling-errors).
 
 ```golang
 package main
@@ -7209,10 +7214,8 @@ func main() {
 
 You can reverse, fully or partially, a TED your institution received. The original operation is identified by its `EndToEndId`.
 
-**Note**: only a 400 whose body carries the API's error codes is a refusal. `inputError`, `internalServerError` and
-`unknownError` (and any response the SDK cannot decode) leave the outcome unknown: repeat the call with the same
-`ExternalId`. `repeatedExternalId` on a retry means the entity already exists, so never create it again with another
-`ExternalId`: query with `externalIds` set to the batch's `ExternalId`s and resend only the ones that are missing.
+**Note**: after an error that is not a refusal, repeat the call with the same `ExternalId`s; see
+[Handling errors](#handling-errors).
 
 ```golang
 package main
@@ -7401,10 +7404,8 @@ func main() {
 
 You can move funds between your own treasury accounts at the Central Bank: electronic, settlement and instant. The sender and receiver account types must be different.
 
-**Note**: only a 400 whose body carries the API's error codes is a refusal. `inputError`, `internalServerError` and
-`unknownError` (and any response the SDK cannot decode) leave the outcome unknown: repeat the call with the same
-`ExternalId`. `repeatedExternalId` on a retry means the entity already exists, so never create it again with another
-`ExternalId`: query with `externalIds` set to the batch's `ExternalId`s and resend only the ones that are missing.
+**Note**: after an error that is not a refusal, repeat the call with the same `ExternalId`s; see
+[Handling errors](#handling-errors).
 
 ```golang
 package main
@@ -7595,10 +7596,8 @@ You can move funds between your settlement account at the Central Bank and a cli
 
 **Note**: in the request, `BankCode` is the destination institution. On the returned entity it is your own ISPB and the destination is in `ReceiverBankCode`, so never rebuild a request from a returned entity's `BankCode`.
 
-**Note**: only a 400 whose body carries the API's error codes is a refusal. `inputError`, `internalServerError` and
-`unknownError` (and any response the SDK cannot decode) leave the outcome unknown: repeat the call with the same
-`ExternalId`. `repeatedExternalId` on a retry means the entity already exists, so never create it again with another
-`ExternalId`: query with `externalIds` set to the batch's `ExternalId`s and resend only the ones that are missing.
+**Note**: after an error that is not a refusal, repeat the call with the same `ExternalId`s; see
+[Handling errors](#handling-errors).
 
 ```golang
 package main
@@ -7793,10 +7792,8 @@ You can transfer funds from your settlement account directly to another particip
 
 **Note**: in the request, `BankCode` is the destination institution. On the returned entity it is your own ISPB and the destination is in `ReceiverBankCode`, so never rebuild a request from a returned entity's `BankCode`.
 
-**Note**: only a 400 whose body carries the API's error codes is a refusal. `inputError`, `internalServerError` and
-`unknownError` (and any response the SDK cannot decode) leave the outcome unknown: repeat the call with the same
-`ExternalId`. `repeatedExternalId` on a retry means the entity already exists, so never create it again with another
-`ExternalId`: query with `externalIds` set to the batch's `ExternalId`s and resend only the ones that are missing.
+**Note**: after an error that is not a refusal, repeat the call with the same `ExternalId`s; see
+[Handling errors](#handling-errors).
 
 ```golang
 package main
@@ -7986,10 +7983,8 @@ func main() {
 
 You can reverse, fully or partially, an institution request your institution received. The original operation is identified by its `EndToEndId`.
 
-**Note**: only a 400 whose body carries the API's error codes is a refusal. `inputError`, `internalServerError` and
-`unknownError` (and any response the SDK cannot decode) leave the outcome unknown: repeat the call with the same
-`ExternalId`. `repeatedExternalId` on a retry means the entity already exists, so never create it again with another
-`ExternalId`: query with `externalIds` set to the batch's `ExternalId`s and resend only the ones that are missing.
+**Note**: after an error that is not a refusal, repeat the call with the same `ExternalId`s; see
+[Handling errors](#handling-errors).
 
 ```golang
 package main
@@ -8178,10 +8173,8 @@ func main() {
 
 You can settle a judicial deposit ordered by a court decision.
 
-**Note**: only a 400 whose body carries the API's error codes is a refusal. `inputError`, `internalServerError` and
-`unknownError` (and any response the SDK cannot decode) leave the outcome unknown: repeat the call with the same
-`ExternalId`. `repeatedExternalId` on a retry means the entity already exists, so never create it again with another
-`ExternalId`: query with `externalIds` set to the batch's `ExternalId`s and resend only the ones that are missing.
+**Note**: after an error that is not a refusal, repeat the call with the same `ExternalId`s; see
+[Handling errors](#handling-errors).
 
 ```golang
 package main
@@ -8375,10 +8368,8 @@ func main() {
 
 You can pay a charge issued by the BCB to your institution, identified by the `EndToEndId` of the StrBacenPaymentRequest. The `ExternalId` must be unique per participant.
 
-**Note**: only a 400 whose body carries the API's error codes is a refusal. `inputError`, `internalServerError` and
-`unknownError` (and any response the SDK cannot decode) leave the outcome unknown: repeat the call with the same
-`ExternalId`. `repeatedExternalId` on a retry means the entity already exists, so never create it again with another
-`ExternalId`: query with `externalIds` set to the batch's `ExternalId`s and resend only the ones that are missing.
+**Note**: after an error that is not a refusal, repeat the call with the same `ExternalId`s; see
+[Handling errors](#handling-errors).
 
 ```golang
 package main
@@ -8999,7 +8990,7 @@ func main() {
 
 You can register at the Central Bank an automatic movement of funds between your treasury accounts. Each institution holds a single scheduler: the API rejects the call if one already exists or is still being registered. For each account (settlement and electronic) send either the percentage (a string) or the amount (in cents), never both. The SDK does not check it: the API does.
 
-**Note**: only a 400 whose body carries the API's error codes is a refusal. `inputError`, `internalServerError` and `unknownError` (and any response the SDK cannot decode) leave the outcome unknown. There is no `ExternalId`: before calling again, query the schedulers. The scheduler is created with status `created` and changes only reflect on it once the Central Bank confirms them: follow the logs. A scheduler read from the API returns the unused side as `""` and `0`; with `omitempty`, sending it again to `Create` does not carry them.
+**Note**: there is no `ExternalId`: after an error that is not a refusal (see [Handling errors](#handling-errors)), query the schedulers before calling again. The scheduler is created with status `created` and changes only reflect on it once the Central Bank confirms them: follow the logs. A scheduler read from the API returns the unused side as `""` and `0`; with `omitempty`, sending it again to `Create` does not carry them.
 
 ```golang
 package main
@@ -9218,7 +9209,7 @@ func main() {
 
 You can ask the Central Bank which permissions a tax id holds. The query is created with status `created` and resolved asynchronously: the answer lands in `Status`, `Result` and `Permissions`.
 
-**Note**: only a 400 whose body carries the API's error codes is a refusal. `inputError`, `internalServerError` and `unknownError` (and any response the SDK cannot decode) leave the outcome unknown. There is no `ExternalId`: send a tag unique to each call and query by it before calling again.
+**Note**: there is no `ExternalId`: send a tag unique to each call and, after an error that is not a refusal (see [Handling errors](#handling-errors)), query by it before calling again.
 
 ```golang
 package main
@@ -12777,6 +12768,21 @@ is already rushing in to fix the mistake and get you back up to speed.
 
 __UnknownError__ will be raised if a request encounters an error that is
 neither __InputErrors__ nor an __InternalServerError__, such as connectivity problems.
+
+__Refusal or unknown outcome in STR__: only a 400 whose body is the API's `{"errors": [...]}` list carries its codes
+in `err.Errors` (ex: `repeatedExternalId`), and that is a refusal. Every other failure leaves the outcome of a `Create`
+unknown, because the entities may have been created:
+
+- `inputError` and `unknownError`, for a 400 whose body is not that list (neither is a refusal);
+- `internalServerError`, for a 500;
+- `unknownError`, for a 401, 403, 404, 429, 502, 503 or any other status, a network failure, the 15 s timeout and a
+  response the SDK cannot decode.
+
+After an unknown outcome, repeat the call with the same `ExternalId`s. `repeatedExternalId` on that retry means the
+entity already exists, so never create it again with another `ExternalId`: query with the `externalIds` filter set to
+the batch's `ExternalId`s and resend only the missing ones, with their same `ExternalId`s. StrStatement,
+StrInternalRequestScheduler and BacenUserPermissionHolmes have no `ExternalId`: their sections say what to query
+before calling again.
 
 __InvalidSignatureError__ will be raised specifically by event.Parse()
 when the provided content and signature do not check out with the Stark Bank public

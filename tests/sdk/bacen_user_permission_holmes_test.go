@@ -1,12 +1,11 @@
 package sdk
 
 import (
-	"fmt"
 	"os"
 	"testing"
-	"time"
 
 	BacenUserPermissionHolmes "github.com/starkinfra/sdk-go/starkinfra/bacenuserpermissionholmes"
+	Example "github.com/starkinfra/sdk-go/tests/utils/generator"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -53,17 +52,13 @@ func TestBacenUserPermissionHolmesCreate(t *testing.T) {
 	if taxId == "" {
 		t.Skip("set STR_SANDBOX_HOLMES_TAX_ID to a sandbox test tax id")
 	}
-	// A tag unique to the call finds the result if the answer is lost.
-	tag := fmt.Sprintf("permission-holmes-test-%d", time.Now().UnixNano())
+	holmes := Example.BacenUserPermissionHolmes(taxId)
 
-	created, err := BacenUserPermissionHolmes.Create([]BacenUserPermissionHolmes.BacenUserPermissionHolmes{{
-		TaxId: taxId,
-		Tags:  []string{tag},
-	}}, nil)
+	created, err := BacenUserPermissionHolmes.Create(holmes, nil)
 
 	requireNoStarkErrors(t, err)
 	require.Len(t, created, 1)
 	assert.Equal(t, "created", created[0].Status)
 	assert.Equal(t, taxId, created[0].TaxId)
-	assert.Equal(t, []string{tag}, created[0].Tags)
+	assert.Equal(t, holmes[0].Tags, created[0].Tags)
 }

@@ -52,16 +52,11 @@ var resource = map[string]string{"name": "StrStatement"}
 func Create(statement StrStatement, user user.User) (StrStatement, Error.StarkErrors) {
 	//	Create a StrStatement
 	//
-	//	Ask STR for the statement of one treasury account over a time window. The struct is sent as it is:
-	//	the SDK does not validate or convert it, and the API checks the window, answering with an error when it is
-	//	missing, is not on a single movement date or is in the future. With omitempty, a zero field is not sent.
-	//
-	//	Errors: only a 400 whose body is the API's {"errors": [...]} list carries its codes in err.Errors, and that is
-	//	a refusal. Every other failure leaves the outcome unknown, because the statement may have been created:
-	//	"inputError" and "unknownError" for a 400 whose body is not that list (neither is a refusal),
-	//	"internalServerError" (500) and "unknownError" (401, 403, 404, 429, 502, 503, any other status, a network
-	//	failure, the 15 s timeout, and a response that cannot be decoded). After a failure that is not a 400 refusal,
-	//	Query the statements before creating again, so the same window is not requested twice.
+	//	Ask STR for the statement of one treasury account over a time window. The API checks the window, answering
+	//	with an error when it is missing, is not on a single movement date or is in the future.
+	//	After "inputError", "internalServerError" or "unknownError" the statement may have been created: Query the
+	//	statements before creating again, so the same window is not requested twice. See "Handling errors" in the
+	//	README.
 	//
 	//	Parameters (required):
 	//	- statement [StrStatement struct]: StrStatement struct to be created in the API

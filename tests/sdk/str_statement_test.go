@@ -2,9 +2,9 @@ package sdk
 
 import (
 	"testing"
-	"time"
 
 	StrStatement "github.com/starkinfra/sdk-go/starkinfra/strstatement"
+	Example "github.com/starkinfra/sdk-go/tests/utils/generator"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -79,15 +79,8 @@ func TestStrStatementChunk(t *testing.T) {
 
 func TestStrStatementCreate(t *testing.T) {
 	requireStrSandboxWrites(t)
-	today := time.Now().UTC().Truncate(24 * time.Hour)
-	after := today.AddDate(0, 0, -1)
-	before := after.Add(23*time.Hour + 59*time.Minute + 59*time.Second)
 
-	statement, err := StrStatement.Create(StrStatement.StrStatement{
-		Type:   "settlement",
-		After:  &after,
-		Before: &before,
-	}, nil)
+	statement, err := StrStatement.Create(Example.StrStatement(), nil)
 
 	requireNoStarkErrors(t, err)
 	require.NotEmpty(t, statement.Id)

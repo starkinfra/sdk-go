@@ -1,12 +1,11 @@
 package sdk
 
 import (
-	"fmt"
 	"os"
 	"testing"
-	"time"
 
 	StrExternalRequest "github.com/starkinfra/sdk-go/starkinfra/strexternalrequest"
+	Example "github.com/starkinfra/sdk-go/tests/utils/generator"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -54,18 +53,7 @@ func TestStrExternalRequestCreate(t *testing.T) {
 		t.Skip("set SANDBOX_BANK_CODE to the bank code of your own participant")
 	}
 
-	requests, err := StrExternalRequest.Create([]StrExternalRequest.StrExternalRequest{{
-		Amount:        100,
-		ExternalId:    fmt.Sprintf("str-external-request-test-%d", time.Now().UnixNano()),
-		BankCode:      bankCode,
-		AccountNumber: "12345-6",
-		BranchCode:    "0001",
-		AccountType:   "checking",
-		Name:          "Stark Bank S.A.",
-		TaxId:         "20.018.183/0001-80",
-		Description:   "Treasury withdrawal",
-		Tags:          []string{"treasury"},
-	}}, nil)
+	requests, err := StrExternalRequest.Create(Example.StrExternalRequest(bankCode), nil)
 
 	requireNoStarkErrors(t, err)
 	require.Len(t, requests, 1)

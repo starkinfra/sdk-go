@@ -55,15 +55,9 @@ func Create(scheduler StrInternalRequestScheduler, user user.User) (StrInternalR
 	//
 	//	Register at the BCB an automatic movement of funds between your treasury accounts.
 	//	Each institution holds a single scheduler. The API rejects the call if one already exists or is still being registered.
-	//	The struct is sent as it is: the SDK does not validate or convert it. The Core only changes the body on the wire: keys become lowerCamel, nil values are dropped, and the text in field values that is in RFC 3339 format is rewritten: midnight becomes the date alone, any other time becomes the local clock followed by a literal "+00:00", with no conversion to UTC. A struct read from the API and sent again goes with its return-only fields that are not zero, and its Created and Updated are rewritten by the same rule. With omitempty, a zero field (0 or "") is not sent.
-	//	There is no ExternalId: after an unknown error, Query the schedulers before calling again.
+	//	There is no ExternalId: after "inputError", "internalServerError" or "unknownError" the scheduler may have been
+	//	created, so Query the schedulers before calling again. See "Handling errors" in the README.
 	//	Once it exists, use Update to change it.
-	//
-	//	Errors: only a 400 whose body is the API's {"errors": [...]} list carries its codes in err.Errors, and that is
-	//	a refusal. Every other failure leaves the outcome unknown, because the scheduler may have been created:
-	//	"inputError" and "unknownError" for a 400 whose body is not that list (neither is a refusal),
-	//	"internalServerError" (500) and "unknownError" (401, 403, 404, 429, 502, 503, any other status, a network
-	//	failure, the 15 s timeout, and a response that cannot be decoded).
 	//
 	//	Parameters (required):
 	//	- scheduler [StrInternalRequestScheduler struct]: StrInternalRequestScheduler struct to be created in the API

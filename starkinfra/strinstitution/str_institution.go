@@ -10,7 +10,7 @@ import (
 //	StrInstitution struct
 //
 //	The StrInstitution list holds every institution registered as an STR participant at the BCB.
-//	The list is refreshed by an internal worker, so results are eventually consistent with the BCB.
+//	The list is eventually consistent with the BCB.
 //	The resource is read only.
 //
 //	Attributes (return-only):

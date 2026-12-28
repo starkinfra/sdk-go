@@ -1,17 +1,15 @@
 package sdk
 
 import (
-	"fmt"
 	"os"
 	"testing"
 
 	StrInstitutionRequest "github.com/starkinfra/sdk-go/starkinfra/strinstitutionrequest"
 	StrInstitutionReversal "github.com/starkinfra/sdk-go/starkinfra/strinstitutionreversal"
+	Example "github.com/starkinfra/sdk-go/tests/utils/generator"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-const strInstitutionReversalAmount = 100
 
 func TestStrInstitutionReversalQuery(t *testing.T) {
 	requireStrSandbox(t)
@@ -59,29 +57,22 @@ func TestStrInstitutionReversalCreate(t *testing.T) {
 	requireNoStarkErrors(t, err)
 	require.Equal(t, "in", request.Flow, "the institution request must be received by the institution")
 	require.Equal(t, "success", request.Status, "the institution request must be settled")
-	require.GreaterOrEqual(t, request.Amount, strInstitutionReversalAmount, "the institution request must cover the reversal")
+	reversals := Example.StrInstitutionReversal(request)
+	require.GreaterOrEqual(t, request.Amount, reversals[0].Amount, "the institution request must cover the reversal")
 	existing, _, err := StrInstitutionReversal.Page(map[string]interface{}{
 		"endToEndIds": []string{request.EndToEndId},
 		"limit":       1,
 	}, nil)
 	requireNoStarkErrors(t, err)
 	require.Empty(t, existing, "the institution request must not be reversed yet")
-	externalId := fmt.Sprintf("str-institution-reversal-test-%s", request.Id)
 
-	reversals, err := StrInstitutionReversal.Create([]StrInstitutionReversal.StrInstitutionReversal{{
-		Amount:      strInstitutionReversalAmount,
-		ExternalId:  externalId,
-		EndToEndId:  request.EndToEndId,
-		Reason:      "invalidAccount",
-		Description: "Wrong account",
-		Tags:        []string{"reversals"},
-	}}, nil)
+	created, err := StrInstitutionReversal.Create(reversals, nil)
 
 	requireNoStarkErrors(t, err)
-	if assert.Len(t, reversals, 1) {
-		assert.Equal(t, "created", reversals[0].Status)
-		assert.Equal(t, strInstitutionReversalAmount, reversals[0].Amount)
-		assert.Equal(t, request.EndToEndId, reversals[0].EndToEndId)
-		assert.Equal(t, externalId, reversals[0].ExternalId)
+	if assert.Len(t, created, 1) {
+		assert.Equal(t, "created", created[0].Status)
+		assert.Equal(t, reversals[0].Amount, created[0].Amount)
+		assert.Equal(t, request.EndToEndId, created[0].EndToEndId)
+		assert.Equal(t, reversals[0].ExternalId, created[0].ExternalId)
 	}
 }

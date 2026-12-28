@@ -1,12 +1,11 @@
 package sdk
 
 import (
-	"fmt"
 	"os"
 	"testing"
-	"time"
 
 	StrTedRequest "github.com/starkinfra/sdk-go/starkinfra/strtedrequest"
+	Example "github.com/starkinfra/sdk-go/tests/utils/generator"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -54,23 +53,7 @@ func TestStrTedRequestCreate(t *testing.T) {
 		t.Skip("set SANDBOX_BANK_CODE to the bank code the sandbox TED is sent to")
 	}
 
-	requests, err := StrTedRequest.Create([]StrTedRequest.StrTedRequest{{
-		Amount:                100,
-		ExternalId:            fmt.Sprintf("str-ted-request-test-%d", time.Now().UnixNano()),
-		SenderAccountNumber:   "76543-8",
-		SenderBranchCode:      "1234",
-		SenderAccountType:     "checking",
-		SenderName:            "Jamie Lannister",
-		SenderTaxId:           "012.345.678-90",
-		ReceiverBankCode:      bankCode,
-		ReceiverAccountNumber: "12345-6",
-		ReceiverBranchCode:    "0001",
-		ReceiverAccountType:   "checking",
-		ReceiverName:          "Arya Stark",
-		ReceiverTaxId:         "123.456.789-09",
-		Description:           "Invoice 1234",
-		Tags:                  []string{"invoice-1234"},
-	}}, nil)
+	requests, err := StrTedRequest.Create(Example.StrTedRequest(bankCode), nil)
 
 	requireNoStarkErrors(t, err)
 	require.Len(t, requests, 1)

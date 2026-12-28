@@ -1,11 +1,10 @@
 package sdk
 
 import (
-	"fmt"
 	"testing"
-	"time"
 
 	StrInternalRequest "github.com/starkinfra/sdk-go/starkinfra/strinternalrequest"
+	Example "github.com/starkinfra/sdk-go/tests/utils/generator"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -49,14 +48,7 @@ func TestStrInternalRequestGet(t *testing.T) {
 func TestStrInternalRequestCreate(t *testing.T) {
 	requireStrSandboxWrites(t)
 
-	requests, err := StrInternalRequest.Create([]StrInternalRequest.StrInternalRequest{{
-		Amount:              100,
-		ExternalId:          fmt.Sprintf("str-internal-request-test-%d", time.Now().UnixNano()),
-		SenderAccountType:   "settlement",
-		ReceiverAccountType: "instant",
-		Description:         "Fund instant account",
-		Tags:                []string{"treasury"},
-	}}, nil)
+	requests, err := StrInternalRequest.Create(Example.StrInternalRequest(), nil)
 
 	requireNoStarkErrors(t, err)
 	require.Len(t, requests, 1)

@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"github.com/starkinfra/sdk-go/starkinfra"
+	"github.com/starkinfra/sdk-go/starkinfra/bacenuserpermissionholmes"
 	"github.com/starkinfra/sdk-go/starkinfra/brcodepreview"
 	"github.com/starkinfra/sdk-go/starkinfra/businessaccountrequest"
 	"github.com/starkinfra/sdk-go/starkinfra/businessattachment"
@@ -44,6 +45,16 @@ import (
 	"github.com/starkinfra/sdk-go/starkinfra/staticbrcode"
 	"github.com/starkinfra/sdk-go/starkinfra/pixpullsubscription"
 	"github.com/starkinfra/sdk-go/starkinfra/pixpullrequest"
+	"github.com/starkinfra/sdk-go/starkinfra/strbacenpayment"
+	"github.com/starkinfra/sdk-go/starkinfra/strbacenpaymentrequest"
+	"github.com/starkinfra/sdk-go/starkinfra/strexternalrequest"
+	"github.com/starkinfra/sdk-go/starkinfra/strinstitutionrequest"
+	"github.com/starkinfra/sdk-go/starkinfra/strinstitutionreversal"
+	"github.com/starkinfra/sdk-go/starkinfra/strinternalrequest"
+	"github.com/starkinfra/sdk-go/starkinfra/strjudicialrequest"
+	"github.com/starkinfra/sdk-go/starkinfra/strstatement"
+	"github.com/starkinfra/sdk-go/starkinfra/strtedrequest"
+	"github.com/starkinfra/sdk-go/starkinfra/strtedreversal"
 	Utils "github.com/starkinfra/sdk-go/starkinfra/utils"
 	"github.com/starkinfra/sdk-go/starkinfra/webhook"
 	"github.com/starkinfra/sdk-go/tests/utils"
@@ -870,3 +881,151 @@ func IndividualAccountAttachment() []individualaccountattachment.IndividualAccou
 	return attachments
 }
 
+func StrTedRequest(bankCode string) []strtedrequest.StrTedRequest {
+	return []strtedrequest.StrTedRequest{
+		{
+			Amount:                100,
+			ExternalId:            fmt.Sprintf("str-ted-request-test-%d", time.Now().UnixNano()),
+			SenderAccountNumber:   "76543-8",
+			SenderBranchCode:      "1234",
+			SenderAccountType:     "checking",
+			SenderName:            "Jamie Lannister",
+			SenderTaxId:           "012.345.678-90",
+			ReceiverBankCode:      bankCode,
+			ReceiverAccountNumber: "12345-6",
+			ReceiverBranchCode:    "0001",
+			ReceiverAccountType:   "checking",
+			ReceiverName:          "Arya Stark",
+			ReceiverTaxId:         "123.456.789-09",
+			Description:           "Invoice 1234",
+			Tags:                  []string{"invoice-1234"},
+		},
+	}
+}
+
+// StrTedReversal derives the ExternalId from the TED's id, so a second run cannot reverse the same TED twice.
+func StrTedReversal(ted strtedrequest.StrTedRequest) []strtedreversal.StrTedReversal {
+	return []strtedreversal.StrTedReversal{
+		{
+			Amount:      100,
+			ExternalId:  fmt.Sprintf("str-ted-reversal-test-%s", ted.Id),
+			EndToEndId:  ted.EndToEndId,
+			Reason:      "invalidAccount",
+			Description: "Wrong account",
+			Tags:        []string{"reversals"},
+		},
+	}
+}
+
+func StrInternalRequest() []strinternalrequest.StrInternalRequest {
+	return []strinternalrequest.StrInternalRequest{
+		{
+			Amount:              100,
+			ExternalId:          fmt.Sprintf("str-internal-request-test-%d", time.Now().UnixNano()),
+			SenderAccountType:   "settlement",
+			ReceiverAccountType: "instant",
+			Description:         "Fund instant account",
+			Tags:                []string{"treasury"},
+		},
+	}
+}
+
+func StrExternalRequest(bankCode string) []strexternalrequest.StrExternalRequest {
+	return []strexternalrequest.StrExternalRequest{
+		{
+			Amount:        100,
+			ExternalId:    fmt.Sprintf("str-external-request-test-%d", time.Now().UnixNano()),
+			BankCode:      bankCode,
+			AccountNumber: "12345-6",
+			BranchCode:    "0001",
+			AccountType:   "checking",
+			Name:          "Stark Bank S.A.",
+			TaxId:         "20.018.183/0001-80",
+			Description:   "Treasury withdrawal",
+			Tags:          []string{"treasury"},
+		},
+	}
+}
+
+func StrInstitutionRequest(bankCode string) []strinstitutionrequest.StrInstitutionRequest {
+	return []strinstitutionrequest.StrInstitutionRequest{
+		{
+			Amount:           100,
+			ExternalId:       fmt.Sprintf("str-institution-request-test-%d", time.Now().UnixNano()),
+			BankCode:         bankCode,
+			Reason:           "settlementCorrection",
+			ReconciliationId: "adj-0001",
+			Description:      "Settlement adjustment",
+			Tags:             []string{"settlement"},
+		},
+	}
+}
+
+// StrInstitutionReversal derives the ExternalId from the institution request's id, so a second run cannot reverse
+// the same request twice.
+func StrInstitutionReversal(request strinstitutionrequest.StrInstitutionRequest) []strinstitutionreversal.StrInstitutionReversal {
+	return []strinstitutionreversal.StrInstitutionReversal{
+		{
+			Amount:      100,
+			ExternalId:  fmt.Sprintf("str-institution-reversal-test-%s", request.Id),
+			EndToEndId:  request.EndToEndId,
+			Reason:      "invalidAccount",
+			Description: "Wrong account",
+			Tags:        []string{"reversals"},
+		},
+	}
+}
+
+func StrJudicialRequest(bankCode string) []strjudicialrequest.StrJudicialRequest {
+	return []strjudicialrequest.StrJudicialRequest{
+		{
+			Amount:              100,
+			ExternalId:          fmt.Sprintf("str-judicial-request-test-%d", time.Now().UnixNano()),
+			ReconciliationId:    "0001234567890",
+			SenderName:          "Jamie Lannister",
+			SenderTaxId:         "012.345.678-90",
+			ReceiverBankCode:    bankCode,
+			SenderAccountNumber: "76543-8",
+			SenderBranchCode:    "1234",
+			SenderAccountType:   "checking",
+			Description:         "Court order 0001234",
+			Tags:                []string{"court-order"},
+		},
+	}
+}
+
+// StrBacenPayment derives the ExternalId from the Bacen payment request's id, so a second run cannot pay the same
+// request twice.
+func StrBacenPayment(request strbacenpaymentrequest.StrBacenPaymentRequest) []strbacenpayment.StrBacenPayment {
+	return []strbacenpayment.StrBacenPayment{
+		{
+			Amount:             request.Amount,
+			OriginalEndToEndId: request.EndToEndId,
+			ExternalId:         fmt.Sprintf("str-bacen-payment-test-%s", request.Id),
+			Description:        "Bacen payment test",
+			Tags:               []string{"bacen-payments"},
+		},
+	}
+}
+
+func StrStatement() strstatement.StrStatement {
+	today := time.Now().UTC().Truncate(24 * time.Hour)
+	after := today.AddDate(0, 0, -1)
+	before := after.Add(23*time.Hour + 59*time.Minute + 59*time.Second)
+	return strstatement.StrStatement{
+		Type:   "settlement",
+		After:  &after,
+		Before: &before,
+	}
+}
+
+// BacenUserPermissionHolmes tags the query with a value unique to the call, which finds the result if the answer
+// is lost.
+func BacenUserPermissionHolmes(taxId string) []bacenuserpermissionholmes.BacenUserPermissionHolmes {
+	return []bacenuserpermissionholmes.BacenUserPermissionHolmes{
+		{
+			TaxId: taxId,
+			Tags:  []string{fmt.Sprintf("permission-holmes-test-%d", time.Now().UnixNano())},
+		},
+	}
+}

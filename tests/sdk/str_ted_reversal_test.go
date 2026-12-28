@@ -1,17 +1,15 @@
 package sdk
 
 import (
-	"fmt"
 	"os"
 	"testing"
 
 	StrTedRequest "github.com/starkinfra/sdk-go/starkinfra/strtedrequest"
 	StrTedReversal "github.com/starkinfra/sdk-go/starkinfra/strtedreversal"
+	Example "github.com/starkinfra/sdk-go/tests/utils/generator"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-const strTedReversalAmount = 100
 
 func TestStrTedReversalQuery(t *testing.T) {
 	requireStrSandbox(t)
@@ -59,29 +57,22 @@ func TestStrTedReversalCreate(t *testing.T) {
 	requireNoStarkErrors(t, err)
 	require.Equal(t, "in", ted.Flow, "the TED must be received by the institution")
 	require.Equal(t, "success", ted.Status, "the TED must be settled")
-	require.GreaterOrEqual(t, ted.Amount, strTedReversalAmount, "the TED must cover the reversal")
+	reversals := Example.StrTedReversal(ted)
+	require.GreaterOrEqual(t, ted.Amount, reversals[0].Amount, "the TED must cover the reversal")
 	existing, _, err := StrTedReversal.Page(map[string]interface{}{
 		"endToEndIds": []string{ted.EndToEndId},
 		"limit":       1,
 	}, nil)
 	requireNoStarkErrors(t, err)
 	require.Empty(t, existing, "the TED must not be reversed yet")
-	externalId := fmt.Sprintf("str-ted-reversal-test-%s", ted.Id)
 
-	reversals, err := StrTedReversal.Create([]StrTedReversal.StrTedReversal{{
-		Amount:      strTedReversalAmount,
-		ExternalId:  externalId,
-		EndToEndId:  ted.EndToEndId,
-		Reason:      "invalidAccount",
-		Description: "Wrong account",
-		Tags:        []string{"reversals"},
-	}}, nil)
+	created, err := StrTedReversal.Create(reversals, nil)
 
 	requireNoStarkErrors(t, err)
-	if assert.Len(t, reversals, 1) {
-		assert.Equal(t, "created", reversals[0].Status)
-		assert.Equal(t, strTedReversalAmount, reversals[0].Amount)
-		assert.Equal(t, ted.EndToEndId, reversals[0].EndToEndId)
-		assert.Equal(t, externalId, reversals[0].ExternalId)
+	if assert.Len(t, created, 1) {
+		assert.Equal(t, "created", created[0].Status)
+		assert.Equal(t, reversals[0].Amount, created[0].Amount)
+		assert.Equal(t, ted.EndToEndId, created[0].EndToEndId)
+		assert.Equal(t, reversals[0].ExternalId, created[0].ExternalId)
 	}
 }

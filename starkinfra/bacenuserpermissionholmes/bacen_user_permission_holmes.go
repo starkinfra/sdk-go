@@ -48,16 +48,10 @@ var resource = map[string]string{"name": "BacenUserPermissionHolmes"}
 func Create(holmes []BacenUserPermissionHolmes, user user.User) ([]BacenUserPermissionHolmes, Error.StarkErrors) {
 	//	Create BacenUserPermissionHolmes
 	//
-	//	Send a slice of BacenUserPermissionHolmes structs for creation at the Stark Infra API. The structs are sent as they are:
-	//	the SDK does not validate or convert them. The Core only changes the body on the wire: keys become lowerCamel, nil values are dropped, and the text in field values that is in RFC 3339 format is rewritten: midnight becomes the date alone, any other time becomes the local clock followed by a literal "+00:00", with no conversion to UTC. A struct read from the API and sent again goes with its return-only fields that are not zero, and its Created and Updated are rewritten by the same rule. Keys of nested maps become lowerCamel too. With omitempty, a zero field is not sent.
-	//	There is no ExternalId. To find a create whose answer was lost, send a tag unique to the call and Query by it
-	//	(the tags filter) before calling again.
-	//
-	//	Errors: only a 400 whose body is the API's {"errors": [...]} list carries its codes in err.Errors, and that is
-	//	a refusal. Every other failure leaves the outcome unknown, because the queries may have been created:
-	//	"inputError" and "unknownError" for a 400 whose body is not that list (neither is a refusal),
-	//	"internalServerError" (500) and "unknownError" (401, 403, 404, 429, 502, 503, any other status, a network
-	//	failure, the 15 s timeout, and a response that cannot be decoded).
+	//	Send a slice of BacenUserPermissionHolmes structs for creation at the Stark Infra API.
+	//	There is no ExternalId: send a tag unique to the call. After "inputError", "internalServerError" or
+	//	"unknownError" the queries may have been created, so Query by that tag (the tags filter) before calling again.
+	//	See "Handling errors" in the README.
 	//
 	//	Parameters (required):
 	//	- holmes [slice of BacenUserPermissionHolmes structs]: Slice of BacenUserPermissionHolmes structs to be created in the API

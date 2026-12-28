@@ -1,12 +1,12 @@
 package sdk
 
 import (
-	"fmt"
 	"os"
 	"testing"
 
 	StrBacenPayment "github.com/starkinfra/sdk-go/starkinfra/strbacenpayment"
 	StrBacenPaymentRequest "github.com/starkinfra/sdk-go/starkinfra/strbacenpaymentrequest"
+	Example "github.com/starkinfra/sdk-go/tests/utils/generator"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -59,25 +59,19 @@ func TestStrBacenPaymentCreate(t *testing.T) {
 	require.NotNil(t, request.Created)
 	// No filter finds payments by original end-to-end id, so scan those created since the request arrived.
 	since := request.Created.AddDate(0, 0, -1).Format("2006-01-02")
-	payments, errorChannel := StrBacenPayment.Query(map[string]interface{}{"after": since}, nil)
-	for _, payment := range drainStr(t, payments, errorChannel) {
+	existing, errorChannel := StrBacenPayment.Query(map[string]interface{}{"after": since}, nil)
+	for _, payment := range drainStr(t, existing, errorChannel) {
 		require.NotEqual(t, request.EndToEndId, payment.OriginalEndToEndId, "the Bacen payment request already has payment %s (%s)", payment.Id, payment.Status)
 	}
-	externalId := fmt.Sprintf("str-bacen-payment-test-%s", request.Id)
+	payments := Example.StrBacenPayment(request)
 
-	created, err := StrBacenPayment.Create([]StrBacenPayment.StrBacenPayment{{
-		Amount:             request.Amount,
-		OriginalEndToEndId: request.EndToEndId,
-		ExternalId:         externalId,
-		Description:        "Bacen payment test",
-		Tags:               []string{"bacen-payments"},
-	}}, nil)
+	created, err := StrBacenPayment.Create(payments, nil)
 
 	requireNoStarkErrors(t, err)
 	if assert.Len(t, created, 1) {
 		assert.Equal(t, "created", created[0].Status)
 		assert.Equal(t, request.Amount, created[0].Amount)
 		assert.Equal(t, request.EndToEndId, created[0].OriginalEndToEndId)
-		assert.Equal(t, externalId, created[0].ExternalId)
+		assert.Equal(t, payments[0].ExternalId, created[0].ExternalId)
 	}
 }

@@ -1,12 +1,11 @@
 package sdk
 
 import (
-	"fmt"
 	"os"
 	"testing"
-	"time"
 
 	StrInstitutionRequest "github.com/starkinfra/sdk-go/starkinfra/strinstitutionrequest"
+	Example "github.com/starkinfra/sdk-go/tests/utils/generator"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -54,15 +53,7 @@ func TestStrInstitutionRequestCreate(t *testing.T) {
 		t.Skip("set SANDBOX_BANK_CODE to the bank code of your own participant")
 	}
 
-	requests, err := StrInstitutionRequest.Create([]StrInstitutionRequest.StrInstitutionRequest{{
-		Amount:           100,
-		ExternalId:       fmt.Sprintf("str-institution-request-test-%d", time.Now().UnixNano()),
-		BankCode:         bankCode,
-		Reason:           "settlementCorrection",
-		ReconciliationId: "adj-0001",
-		Description:      "Settlement adjustment",
-		Tags:             []string{"settlement"},
-	}}, nil)
+	requests, err := StrInstitutionRequest.Create(Example.StrInstitutionRequest(bankCode), nil)
 
 	requireNoStarkErrors(t, err)
 	require.Len(t, requests, 1)

@@ -53,21 +53,10 @@ var resource = map[string]string{"name": "StrBacenPayment"}
 func Create(payments []StrBacenPayment, user user.User) ([]StrBacenPayment, Error.StarkErrors) {
 	//	Create StrBacenPayments
 	//
-	//	Send a slice of StrBacenPayment structs for creation at the Stark Infra API. The structs are sent as they are:
-	//	the SDK does not validate or convert them. The Core only changes the body on the wire: keys become lowerCamel,
-	//	nil values are dropped, and the text in field values, in nested objects and in objects inside lists (not plain
-	//	strings inside lists) that is in RFC 3339 format is rewritten: midnight becomes the date alone, any other time
-	//	becomes the local clock followed by a literal "+00:00", with no conversion to UTC. Keys of nested maps become
-	//	lowerCamel too. With omitempty, a field with the zero value (0 or "") is not sent.
-	//
-	//	Errors: only a 400 whose body is the API's {"errors": [...]} list carries its codes in err.Errors (ex:
-	//	"repeatedExternalId"), and that is a refusal. Every other failure leaves the outcome unknown, because the Bacen payments
-	//	may have been created: "inputError" and "unknownError" for a 400 whose body is not that list (neither is a
-	//	refusal), "internalServerError" (500) and "unknownError" (401, 403, 404, 429, 502, 503, any other status, a
-	//	network failure, the 15 s timeout, and a response that cannot be decoded). After an unknown error, repeat the
-	//	call with the same ExternalIds. repeatedExternalId on a retry means the entity already exists: never create it
-	//	again with another ExternalId. Query with the externalIds filter set to the batch's ExternalIds and resend only
-	//	the missing ones, with their same ExternalIds.
+	//	Send a slice of StrBacenPayment structs for creation at the Stark Infra API.
+	//	Any error code other than "inputError", "internalServerError" and "unknownError" is a refusal. After those three
+	//	the Bacen payments may have been created: repeat the call with the same ExternalIds, never with new ones, and on
+	//	repeatedExternalId Query by externalIds and resend only the missing ones. See "Handling errors" in the README.
 	//
 	//	Parameters (required):
 	//	- payments [slice of StrBacenPayment structs]: Slice of StrBacenPayment structs to be created in the API
