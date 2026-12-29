@@ -1,0 +1,196 @@
+package strinternalrequest
+
+import (
+	"encoding/json"
+	Error "github.com/starkinfra/core-go/starkcore/error"
+	"github.com/starkinfra/core-go/starkcore/user/user"
+	"github.com/starkinfra/sdk-go/starkinfra/utils"
+	"time"
+)
+
+//	StrInternalRequest struct
+//
+//	An STR Internal Request moves funds between your own treasury accounts at the BCB: electronic (CCME), settlement (STR) and instant (SPI).
+//	The pair of account types determines the STR message used.
+//	The SenderAccountType and ReceiverAccountType must be different.
+//	When you initialize a StrInternalRequest, the entity will not be automatically
+//	created in the Stark Infra API. The 'Create' function sends the structs
+//	to the Stark Infra API and returns the slice of created structs.
+//
+//	Parameters (required):
+//	- Amount [int]: Amount in cents. ex: 1234 (R$ 12.34)
+//	- ExternalId [string]: Unique id of your choice. A repeated ExternalId is rejected with repeatedExternalId, which makes the call idempotent. After an unknown error, repeat the same ExternalId when trying again. On repeatedExternalId after a retry, the entity already exists: do not create it again with a new ExternalId. Call Query with the externalIds filter set to the batch's ExternalIds and resend only the missing ones, with their same ExternalIds. ex: "my-internal-1"
+//	- SenderAccountType [string]: Treasury account the funds leave. Options: "settlement", "electronic", "instant"
+//	- ReceiverAccountType [string]: Treasury account the funds enter. Options: "settlement", "electronic", "instant"
+//
+//	Parameters (optional):
+//	- Description [string, default nil]: Free text describing the operation. Up to 200 characters. ex: "Fund instant account"
+//	- Tags [slice of strings, default nil]: Slice of strings to tag the entity and filter it later. ex: []string{"treasury"}
+//
+//	Attributes (return-only):
+//	- Id [string]: Unique id of the internal request. ex: "4786893418053632"
+//	- Status [string]: Current status of the internal request. Options: "created", "processing", "pending", "canceled", "success", "failed"
+//	- BacenId [string]: Unique operation number (NUOp) of the STR message that carried the operation. ex: "20018183202201010000003"
+//	- EndToEndId [string]: STR control number (NumCtrlSTR) that identifies the operation. ex: "STR20220101000000003"
+//	- Flow [string]: Direction of the operation. Options: "in" (received), "out" (sent)
+//	- BankCode [string]: ISPB of your institution. ex: "20018183"
+//	- Created [time.Time]: Creation datetime for the StrInternalRequest. ex: time.Date(2022, 1, 1, 0, 0, 0, 0, time.UTC)
+//	- Updated [time.Time]: Latest update datetime for the StrInternalRequest. ex: time.Date(2022, 1, 1, 0, 0, 2, 0, time.UTC)
+
+type StrInternalRequest struct {
+	Amount              int        `json:",omitempty"`
+	ExternalId          string     `json:",omitempty"`
+	SenderAccountType   string     `json:",omitempty"`
+	ReceiverAccountType string     `json:",omitempty"`
+	Description         string     `json:",omitempty"`
+	Tags                []string   `json:",omitempty"`
+	Id                  string     `json:",omitempty"`
+	Status              string     `json:",omitempty"`
+	BacenId             string     `json:",omitempty"`
+	EndToEndId          string     `json:",omitempty"`
+	Flow                string     `json:",omitempty"`
+	BankCode            string     `json:",omitempty"`
+	Created             *time.Time `json:",omitempty"`
+	Updated             *time.Time `json:",omitempty"`
+}
+
+var resource = map[string]string{"name": "StrInternalRequest"}
+
+func Create(requests []StrInternalRequest, user user.User) ([]StrInternalRequest, Error.StarkErrors) {
+	//	Create StrInternalRequests
+	//
+	//	Send a slice of StrInternalRequest structs for creation at the Stark Infra API.
+	//	Any error code other than "inputError", "internalServerError" and "unknownError" is a refusal. After those three
+	//	the internal requests may have been created: repeat the call with the same ExternalIds, never with new ones, and
+	//	on repeatedExternalId Query by externalIds and resend only the missing ones. See "Handling errors" in the
+	//	README.
+	//
+	//	Parameters (required):
+	//	- requests [slice of StrInternalRequest structs]: Slice of StrInternalRequest structs to be created in the API
+	//
+	//	Parameters (optional):
+	//	- user [Organization/Project struct, default nil]: Organization or Project struct. Not necessary if starkinfra.User was set before function call
+	//
+	//	Return:
+	//	- slice of StrInternalRequest structs with updated attributes
+	create, err := utils.Multi(resource, requests, nil, user)
+	if err.Errors != nil {
+		return nil, err
+	}
+	var created []StrInternalRequest
+	unmarshalError := json.Unmarshal(create, &created)
+	if unmarshalError != nil {
+		return nil, Error.UnknownError(unmarshalError.Error())
+	}
+	if created == nil {
+		return nil, Error.UnknownError("response without the requests envelope")
+	}
+	return created, Error.StarkErrors{}
+}
+
+func Get(id string, user user.User) (StrInternalRequest, Error.StarkErrors) {
+	//	Retrieve a specific StrInternalRequest
+	//
+	//	Receive a single StrInternalRequest struct previously created in the Stark Infra API by its id
+	//
+	//	Parameters (required):
+	//	- id [string]: Struct unique id. ex: "4786893418053632"
+	//
+	//	Parameters (optional):
+	//	- user [Organization/Project struct, default nil]: Organization or Project struct. Not necessary if starkinfra.User was set before function call
+	//
+	//	Return:
+	//	- strInternalRequest struct with updated attributes
+	get, err := utils.Get(resource, id, nil, user)
+	if err.Errors != nil {
+		return StrInternalRequest{}, err
+	}
+	var strInternalRequest *StrInternalRequest
+	unmarshalError := json.Unmarshal(get, &strInternalRequest)
+	if unmarshalError != nil {
+		return StrInternalRequest{}, Error.UnknownError(unmarshalError.Error())
+	}
+	if strInternalRequest == nil {
+		return StrInternalRequest{}, Error.UnknownError("response without the request envelope")
+	}
+	return *strInternalRequest, Error.StarkErrors{}
+}
+
+func Query(params map[string]interface{}, user user.User) (chan StrInternalRequest, chan Error.StarkErrors) {
+	//	Retrieve StrInternalRequests
+	//
+	//	Receive a channel of StrInternalRequest structs previously created in the Stark Infra API
+	//
+	//	Parameters (optional):
+	//	- params [map[string]interface{}, default nil]: map of parameters for the query. The Core only encodes string, []string, int, bool and map values: any other type (int64, []interface{}, time.Time) is sent empty.
+	//		- limit [int, default nil]: Maximum number of structs to be retrieved. Unlimited if nil. ex: 35
+	//		- after [string, default nil]: Date filter for structs created only after specified date. ex: "2022-01-01"
+	//		- before [string, default nil]: Date filter for structs created only before specified date. ex: "2022-01-02"
+	//		- status [slice of strings, default nil]: Filter for status of retrieved structs. Options: []string{"created", "processing", "pending", "canceled", "success", "failed"}
+	//		- ids [slice of strings, default nil]: Slice of ids to filter retrieved structs. Max = 100. ex: []string{"4786893418053632", "5718398139318272"}
+	//		- endToEndIds [slice of strings, default nil]: STR control numbers to filter retrieved structs. Max = 100. ex: []string{"STR20220101000000001"}
+	//		- externalIds [slice of strings, default nil]: Slice of external ids to filter retrieved structs. Max = 100. ex: []string{"my-internal-1"}
+	//		- tags [slice of strings, default nil]: Tags to filter retrieved structs. ex: []string{"treasury"}
+	//	- user [Organization/Project struct, default nil]: Organization or Project struct. Not necessary if starkinfra.User was set before function call
+	//
+	//	Return:
+	//	- channel of StrInternalRequest structs with updated attributes
+	requests := make(chan StrInternalRequest)
+	requestsError := make(chan Error.StarkErrors)
+	query, errorChannel := utils.Query(resource, params, user)
+	go func() {
+		for content := range query {
+			var strInternalRequest StrInternalRequest
+			contentByte, _ := json.Marshal(content)
+			err := json.Unmarshal(contentByte, &strInternalRequest)
+			if err != nil {
+				requestsError <- Error.UnknownError(err.Error())
+				continue
+			}
+			requests <- strInternalRequest
+		}
+		for err := range errorChannel {
+			requestsError <- err
+		}
+		close(requests)
+		close(requestsError)
+	}()
+	return requests, requestsError
+}
+
+func Page(params map[string]interface{}, user user.User) ([]StrInternalRequest, string, Error.StarkErrors) {
+	//	Retrieve paged StrInternalRequests
+	//
+	//	Receive a slice of up to 100 StrInternalRequest structs previously created in the Stark Infra API and the cursor to the next page.
+	//	Use this function instead of Query if you want to manually page your requests.
+	//
+	//	Parameters (optional):
+	//	- params [map[string]interface{}, default nil]: map of parameters for the query. The Core only encodes string, []string, int, bool and map values: any other type (int64, []interface{}, time.Time) is sent empty.
+	//		- cursor [string, default nil]: Cursor returned on the previous page function call
+	//		- limit [int, default 100]: Maximum number of structs to be retrieved. Max = 100. ex: 35
+	//		- after [string, default nil]: Date filter for structs created only after specified date. ex: "2022-01-01"
+	//		- before [string, default nil]: Date filter for structs created only before specified date. ex: "2022-01-02"
+	//		- status [slice of strings, default nil]: Filter for status of retrieved structs. Options: []string{"created", "processing", "pending", "canceled", "success", "failed"}
+	//		- ids [slice of strings, default nil]: Slice of ids to filter retrieved structs. Max = 100. ex: []string{"4786893418053632", "5718398139318272"}
+	//		- endToEndIds [slice of strings, default nil]: STR control numbers to filter retrieved structs. Max = 100. ex: []string{"STR20220101000000001"}
+	//		- externalIds [slice of strings, default nil]: Slice of external ids to filter retrieved structs. Max = 100. ex: []string{"my-internal-1"}
+	//		- tags [slice of strings, default nil]: Tags to filter retrieved structs. ex: []string{"treasury"}
+	//	- user [Organization/Project struct, default nil]: Organization or Project struct. Not necessary if starkinfra.User was set before function call
+	//
+	//	Return:
+	//	- slice of StrInternalRequest structs with updated attributes
+	//	- cursor to retrieve the next page of StrInternalRequest structs
+	page, cursor, err := utils.Page(resource, params, user)
+	if err.Errors != nil {
+		return nil, "", err
+	}
+	var strInternalRequests []StrInternalRequest
+	unmarshalError := json.Unmarshal(page, &strInternalRequests)
+	if unmarshalError != nil {
+		return nil, "", Error.UnknownError(unmarshalError.Error())
+	}
+	if strInternalRequests == nil {
+		return nil, "", Error.UnknownError("response without the requests envelope")
+	}
+	return strInternalRequests, cursor, Error.StarkErrors{}
+}

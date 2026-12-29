@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	Error "github.com/starkinfra/core-go/starkcore/error"
 	"github.com/starkinfra/core-go/starkcore/user/user"
+	BacenUserPermissionHolmesLog "github.com/starkinfra/sdk-go/starkinfra/bacenuserpermissionholmes/log"
 	BusinessIdentityLog "github.com/starkinfra/sdk-go/starkinfra/businessidentity/log"
 	CreditHolmesLog "github.com/starkinfra/sdk-go/starkinfra/creditholmes/log"
 	CreditNoteLog "github.com/starkinfra/sdk-go/starkinfra/creditnote/log"
@@ -22,6 +23,16 @@ import (
 	PixReversalLog "github.com/starkinfra/sdk-go/starkinfra/pixreversal/log"
 	PixPullSubscriptionLog "github.com/starkinfra/sdk-go/starkinfra/pixpullsubscription/log"
 	PixPullRequestLog "github.com/starkinfra/sdk-go/starkinfra/pixpullrequest/log"
+	StrBacenPaymentLog "github.com/starkinfra/sdk-go/starkinfra/strbacenpayment/log"
+	StrBacenPaymentRequestLog "github.com/starkinfra/sdk-go/starkinfra/strbacenpaymentrequest/log"
+	StrExternalRequestLog "github.com/starkinfra/sdk-go/starkinfra/strexternalrequest/log"
+	StrInstitutionRequestLog "github.com/starkinfra/sdk-go/starkinfra/strinstitutionrequest/log"
+	StrInstitutionReversalLog "github.com/starkinfra/sdk-go/starkinfra/strinstitutionreversal/log"
+	StrInternalRequestLog "github.com/starkinfra/sdk-go/starkinfra/strinternalrequest/log"
+	StrInternalRequestSchedulerLog "github.com/starkinfra/sdk-go/starkinfra/strinternalrequestscheduler/log"
+	StrJudicialRequestLog "github.com/starkinfra/sdk-go/starkinfra/strjudicialrequest/log"
+	StrTedRequestLog "github.com/starkinfra/sdk-go/starkinfra/strtedrequest/log"
+	StrTedReversalLog "github.com/starkinfra/sdk-go/starkinfra/strtedreversal/log"
 	"github.com/starkinfra/sdk-go/starkinfra/utils"
 	"time"
 )
@@ -34,10 +45,15 @@ import (
 //
 //	Attributes:
 //	- Id [string]: Unique id returned when the Event is created. ex: "5656565656565656"
-//	- Log [Log]: A Log struct from one of the subscribed services (PixRequestLog, PixReversalLog)
+//	- Log [Log]: A Log struct from one of the subscribed services (PixRequestLog, PixReversalLog, StrTedRequestLog)
 //	- Created [time.Time]: Creation datetime for the notification Event. ex: time.Date(2020, 3, 10, 10, 30, 10, 0, time.UTC),
 //	- IsDelivered [bool]: True if the Event has been successfully delivered to the user url. ex: False
 //	- Subscription [string]: Service that triggered this Event. ex: "pix-request.in", "pix-request.out"
+//	  STR subscriptions typed by ParseLog: "str-ted-request.in", "str-ted-request.out", "str-ted-reversal.in", "str-ted-reversal.out",
+//	  "str-external-request.in", "str-external-request.out", "str-institution-request.in", "str-institution-request.out",
+//	  "str-institution-reversal.in", "str-institution-reversal.out", "str-internal-request.in", "str-internal-request.out",
+//	  "str-judicial-request.out", "str-bacen-payment", "str-bacen-payment-request", "str-internal-request-scheduler",
+//	  "bacen-user-permission-holmes". Any other subscription keeps Log as the raw map.
 //	- WorkspaceId [string]: ID of the Workspace that generated this Event. Mostly used when multiple Workspaces have Webhooks registered to the same endpoint. ex: "4545454545454545"
 
 type Event struct {
@@ -425,6 +441,176 @@ func (e Event) ParseLog() (Event, Error.StarkErrors) {
 	}
 	if e.Subscription == "pix-internal-transaction-report" {
 		var log PixInternalTransactionReportLog.Log
+		marshal, _ := json.Marshal(e.Log)
+		err := json.Unmarshal(marshal, &log)
+		if err != nil {
+			return e, Error.UnknownError(err.Error())
+		}
+		e.Log = log
+		return e, Error.StarkErrors{}
+	}
+	if e.Subscription == "str-ted-request.in" {
+		var log StrTedRequestLog.Log
+		marshal, _ := json.Marshal(e.Log)
+		err := json.Unmarshal(marshal, &log)
+		if err != nil {
+			return e, Error.UnknownError(err.Error())
+		}
+		e.Log = log
+		return e, Error.StarkErrors{}
+	}
+	if e.Subscription == "str-ted-request.out" {
+		var log StrTedRequestLog.Log
+		marshal, _ := json.Marshal(e.Log)
+		err := json.Unmarshal(marshal, &log)
+		if err != nil {
+			return e, Error.UnknownError(err.Error())
+		}
+		e.Log = log
+		return e, Error.StarkErrors{}
+	}
+	if e.Subscription == "str-ted-reversal.in" {
+		var log StrTedReversalLog.Log
+		marshal, _ := json.Marshal(e.Log)
+		err := json.Unmarshal(marshal, &log)
+		if err != nil {
+			return e, Error.UnknownError(err.Error())
+		}
+		e.Log = log
+		return e, Error.StarkErrors{}
+	}
+	if e.Subscription == "str-ted-reversal.out" {
+		var log StrTedReversalLog.Log
+		marshal, _ := json.Marshal(e.Log)
+		err := json.Unmarshal(marshal, &log)
+		if err != nil {
+			return e, Error.UnknownError(err.Error())
+		}
+		e.Log = log
+		return e, Error.StarkErrors{}
+	}
+	if e.Subscription == "str-external-request.in" {
+		var log StrExternalRequestLog.Log
+		marshal, _ := json.Marshal(e.Log)
+		err := json.Unmarshal(marshal, &log)
+		if err != nil {
+			return e, Error.UnknownError(err.Error())
+		}
+		e.Log = log
+		return e, Error.StarkErrors{}
+	}
+	if e.Subscription == "str-external-request.out" {
+		var log StrExternalRequestLog.Log
+		marshal, _ := json.Marshal(e.Log)
+		err := json.Unmarshal(marshal, &log)
+		if err != nil {
+			return e, Error.UnknownError(err.Error())
+		}
+		e.Log = log
+		return e, Error.StarkErrors{}
+	}
+	if e.Subscription == "str-institution-request.in" {
+		var log StrInstitutionRequestLog.Log
+		marshal, _ := json.Marshal(e.Log)
+		err := json.Unmarshal(marshal, &log)
+		if err != nil {
+			return e, Error.UnknownError(err.Error())
+		}
+		e.Log = log
+		return e, Error.StarkErrors{}
+	}
+	if e.Subscription == "str-institution-request.out" {
+		var log StrInstitutionRequestLog.Log
+		marshal, _ := json.Marshal(e.Log)
+		err := json.Unmarshal(marshal, &log)
+		if err != nil {
+			return e, Error.UnknownError(err.Error())
+		}
+		e.Log = log
+		return e, Error.StarkErrors{}
+	}
+	if e.Subscription == "str-institution-reversal.in" {
+		var log StrInstitutionReversalLog.Log
+		marshal, _ := json.Marshal(e.Log)
+		err := json.Unmarshal(marshal, &log)
+		if err != nil {
+			return e, Error.UnknownError(err.Error())
+		}
+		e.Log = log
+		return e, Error.StarkErrors{}
+	}
+	if e.Subscription == "str-institution-reversal.out" {
+		var log StrInstitutionReversalLog.Log
+		marshal, _ := json.Marshal(e.Log)
+		err := json.Unmarshal(marshal, &log)
+		if err != nil {
+			return e, Error.UnknownError(err.Error())
+		}
+		e.Log = log
+		return e, Error.StarkErrors{}
+	}
+	if e.Subscription == "str-internal-request.in" {
+		var log StrInternalRequestLog.Log
+		marshal, _ := json.Marshal(e.Log)
+		err := json.Unmarshal(marshal, &log)
+		if err != nil {
+			return e, Error.UnknownError(err.Error())
+		}
+		e.Log = log
+		return e, Error.StarkErrors{}
+	}
+	if e.Subscription == "str-internal-request.out" {
+		var log StrInternalRequestLog.Log
+		marshal, _ := json.Marshal(e.Log)
+		err := json.Unmarshal(marshal, &log)
+		if err != nil {
+			return e, Error.UnknownError(err.Error())
+		}
+		e.Log = log
+		return e, Error.StarkErrors{}
+	}
+	if e.Subscription == "str-judicial-request.out" {
+		var log StrJudicialRequestLog.Log
+		marshal, _ := json.Marshal(e.Log)
+		err := json.Unmarshal(marshal, &log)
+		if err != nil {
+			return e, Error.UnknownError(err.Error())
+		}
+		e.Log = log
+		return e, Error.StarkErrors{}
+	}
+	if e.Subscription == "str-bacen-payment" {
+		var log StrBacenPaymentLog.Log
+		marshal, _ := json.Marshal(e.Log)
+		err := json.Unmarshal(marshal, &log)
+		if err != nil {
+			return e, Error.UnknownError(err.Error())
+		}
+		e.Log = log
+		return e, Error.StarkErrors{}
+	}
+	if e.Subscription == "str-bacen-payment-request" {
+		var log StrBacenPaymentRequestLog.Log
+		marshal, _ := json.Marshal(e.Log)
+		err := json.Unmarshal(marshal, &log)
+		if err != nil {
+			return e, Error.UnknownError(err.Error())
+		}
+		e.Log = log
+		return e, Error.StarkErrors{}
+	}
+	if e.Subscription == "str-internal-request-scheduler" {
+		var log StrInternalRequestSchedulerLog.Log
+		marshal, _ := json.Marshal(e.Log)
+		err := json.Unmarshal(marshal, &log)
+		if err != nil {
+			return e, Error.UnknownError(err.Error())
+		}
+		e.Log = log
+		return e, Error.StarkErrors{}
+	}
+	if e.Subscription == "bacen-user-permission-holmes" {
+		var log BacenUserPermissionHolmesLog.Log
 		marshal, _ := json.Marshal(e.Log)
 		err := json.Unmarshal(marshal, &log)
 		if err != nil {
